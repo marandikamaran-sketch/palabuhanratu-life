@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a3450" />
+  <meta name="description" content="Palabuhanratu Life — simulasi kehidupan pesisir 3D." />
+  <title>Palabuhanratu Life — Open World Coastal Adventure</title>
+</head>
+<body>
+<div id="app">
+  <div id="scene"></div>
+  <div id="main-menu" class="screen-layer">
+    <div class="menu-card">
+      <div class="brand-lockup"><span class="brand-icon">PL</span><span><b>PALABUHANRATU</b><small>LIFE · OPEN WORLD COASTAL ADVENTURE</small></span></div>
+      <div class="menu-kicker">SELAMAT DATANG DI PESISIR SELATAN</div>
+      <h1>Mulai hidup<br><em>di Palabuhanratu.</em></h1>
+      <p>Jelajahi pesisir, temui warga, dan mulai usaha kecilmu dari rumah sederhana dekat pantai.</p>
+      <div class="menu-actions">
+        <button id="new-game" class="primary-button">MULAI PERMAINAN <span>→</span></button>
+        <button id="continue-game" class="secondary-button">LANJUTKAN</button>
+        <button id="load-save" class="text-button">MUAT SAVE DARI KOMPUTER</button>
+        <input id="save-file" type="file" accept="application/json,.json" hidden />
+      </div>
+      <div class="menu-foot"><span>VERSI 0.2 · PROTOTIPE PLAYABLE</span><span>WASD / GAMEPAD</span></div>
+    </div>
+    <div class="menu-credit">DUNIA FIKSI TERINSPIRASI KAWASAN PESISIR PALABUHANRATU, SUKABUMI</div>
+  </div>
+
+  <header class="topbar hud-only">
+    <div class="brand-icon small">PL</div><div class="top-brand"><b>PALABUHANRATU LIFE</b><small>COASTAL ADVENTURE</small></div>
+    <div class="location-pill"><span class="location-dot"></span><span id="location-name">Permukiman Pesisir</span></div>
+    <div class="top-spacer"></div><div class="money-pill"><span>UANG</span><b id="money-value">Rp25.000</b></div>
+    <button id="pause-button" class="icon-button" title="Menu jeda (Esc)">Ⅱ</button>
+  </header>
+
+  <section class="mission-card hud-only">
+    <div class="mission-kicker"><span class="mission-dot"></span> MISI PERTAMA</div>
+    <b id="mission-title">Mulai berjualan bakso ikan</b>
+    <p id="mission-description">Temui pengunjung pantai dan tawarkan bakso ikan.</p>
+    <div class="mission-progress"><span id="mission-progress-bar"></span></div>
+    <div class="mission-count" id="mission-count">Terjual 0 / 5 porsi</div>
+  </section>
+  <section class="status-card hud-only">
+    <div class="status-line"><span class="status-label">WAKTU</span><b id="clock-value">08:00</b></div>
+    <div class="status-line"><span class="status-label">HARI</span><b id="day-value">1</b></div>
+    <div class="status-line"><span class="status-label">STOK BAKSO</span><b id="stock-value">5 porsi</b></div>
+  </section>
+
+  <div id="interaction-prompt" class="interaction-prompt hud-only" hidden><kbd>E</kbd><span id="interaction-text">Berinteraksi</span></div>
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <section id="dialog-panel" class="dialog-panel" hidden>
+    <div class="dialog-top"><span class="dialog-eyebrow">INTERAKSI</span><button id="dialog-close" class="close-button">×</button></div>
+    <h2 id="dialog-title">Penduduk Palabuhanratu</h2><p id="dialog-body"></p><div id="dialog-actions" class="dialog-actions"></div>
+  </section>
+
+  <section id="pause-menu" class="pause-menu" hidden>
+    <div class="pause-card"><div class="menu-kicker">PERMAINAN DIJEDA</div><h2>Menu permainan</h2>
+      <button id="save-game" class="primary-button">SIMPAN PERMAINAN</button>
+      <button id="export-save" class="secondary-button">EKSPOR SAVE JSON</button>
+      <button id="resume-game" class="secondary-button">LANJUT BERMAIN</button>
+      <button id="back-main-menu" class="text-button">KEMBALI KE MENU UTAMA</button>
+    </div>
+  </section>
+
+  <div class="controls-hint hud-only"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Bergerak</span><span><kbd>SHIFT</kbd> Lari</span><span><kbd>SPACE</kbd> Lompat</span><span><kbd>E</kbd> Interaksi</span><span><kbd>MOUSE</kbd> Kamera</span></div>
+  <div class="bottom-brand hud-only"><span class="wave-dot"></span> PALABUHANRATU · JAWA BARAT · INDONESIA</div>
+  <div id="loading" class="loading-screen"><div class="loading-logo">PL</div><div class="loading-title">Menyiapkan Palabuhanratu…</div><div class="loading-track"><span></span></div><small>MEMUAT DUNIA 3D DAN KARAKTER RAZKA</small></div>
+  <div id="error-banner" class="error-banner" hidden></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
