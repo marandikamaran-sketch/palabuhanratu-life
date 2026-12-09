@@ -26,6 +26,48 @@ Ini adalah fondasi Phase 1/vertical slice, bukan keseluruhan open world. Hal ber
 
 Lingkungan saat ini adalah kawasan awal bergaya pesisir yang dibuat untuk gameplay dan belum merepresentasikan tata letak/koordinat riil Palabuhanratu secara presisi. Data peta dan aset lokasi asli perlu ditambahkan dan divalidasi pada fase berikutnya. Jangan menganggap bentuk dan jarak objek pada prototype sebagai data geografis resmi.
 
+## Deploy langsung ke web dengan GitHub + Vercel
+
+Proyek ini sudah disiapkan untuk deploy sebagai situs statis Vite di Vercel. File `vercel.json` menetapkan perintah build `npm run build` dan folder hasil `dist/`. Tidak diperlukan server Node.js yang berjalan terus-menerus untuk versi game saat ini.
+
+### A. Simpan source code ke GitHub
+
+1. Ekstrak folder `palabuhanratu-life` dari ZIP. Jangan mengunggah file ZIP sebagai isi repository; unggah isi folder proyek.
+2. Di GitHub, buat repository baru bernama `palabuhanratu-life` (Private disarankan selama proyek masih dikembangkan).
+3. Dari Command Prompt/Terminal di dalam folder proyek, jalankan:
+
+   ```bash
+   git init
+   git add .
+   git commit -m "Initial Palabuhanratu Life v0.2.0"
+   git branch -M main
+   git remote add origin https://github.com/USERNAME/palabuhanratu-life.git
+   git push -u origin main
+   ```
+
+4. Ganti `USERNAME` dengan nama akun GitHub Anda. Jika repository sudah memiliki commit awal, ikuti instruksi GitHub untuk menggabungkan atau push ke repository tersebut.
+
+### B. Terbitkan melalui Vercel
+
+1. Masuk ke Vercel menggunakan akun Anda.
+2. Pilih **Add New → Project**, lalu import repository `palabuhanratu-life` dari GitHub.
+3. Pastikan pengaturan proyek berikut:
+   - Framework Preset: **Vite**
+   - Root Directory: `./`
+   - Install Command: `npm install`
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+4. Pilih **Deploy**. Setelah build berhasil, Vercel akan memberikan alamat web `*.vercel.app`.
+5. Setelah integrasi GitHub aktif, setiap push baru ke branch yang terhubung akan memicu deployment baru secara otomatis.
+
+### C. Catatan penting sebelum dibagikan
+
+- File karakter `public/assets/characters/razka_humanoid.glb` ikut disimpan di repository dan akan disajikan sebagai aset web.
+- Save game versi ini disimpan di browser pengguna menggunakan IndexedDB/localStorage. Data save tidak otomatis tersinkron antarperangkat atau antarbrowser; gunakan Export/Import JSON untuk memindahkannya.
+- Versi saat ini belum memiliki backend/server database, akun pengguna, atau sinkronisasi cloud.
+- Tidak ada API key yang perlu dimasukkan sebagai Vercel Environment Variable untuk build versi ini. Jangan menambahkan secret ke source code frontend.
+- Repository GitHub berisi source code; Vercel menjadi tempat hosting web hasil build. Keduanya memiliki fungsi berbeda.
+
 ## Menjalankan di Windows
 
 Persyaratan: Windows 10/11, Node.js LTS (disarankan Node 20 atau lebih baru), dan browser desktop modern dengan WebGL 2.
@@ -57,6 +99,8 @@ Folder hasil build adalah `dist/`.
 palabuhanratu-life/
 ├── index.html
 ├── package.json
+├── vercel.json
+├── .vercelignore
 ├── README.md
 ├── public/
 │   └── assets/
