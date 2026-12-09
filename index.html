@@ -22,7 +22,7 @@
         <button id="load-save" class="text-button">MUAT SAVE DARI KOMPUTER</button>
         <input id="save-file" type="file" accept="application/json,.json" hidden />
       </div>
-      <div class="menu-foot"><span>VERSI 0.2 · PROTOTIPE PLAYABLE</span><span>WASD / GAMEPAD</span></div>
+      <div class="menu-foot"><span>VERSI 0.3 · COASTAL DISTRICT UPGRADE</span><span>WASD / GAMEPAD · A KIRI · D KANAN</span></div>
     </div>
     <div class="menu-credit">DUNIA FIKSI TERINSPIRASI KAWASAN PESISIR PALABUHANRATU, SUKABUMI</div>
   </div>
@@ -59,11 +59,12 @@
       <button id="save-game" class="primary-button">SIMPAN PERMAINAN</button>
       <button id="export-save" class="secondary-button">EKSPOR SAVE JSON</button>
       <button id="resume-game" class="secondary-button">LANJUT BERMAIN</button>
+      <label class="quality-label" for="graphics-quality">KUALITAS GRAFIS</label><select id="graphics-quality" class="quality-select"><option value="low">Rendah (lebih ringan)</option><option value="medium" selected>Sedang (disarankan)</option><option value="high">Tinggi (lebih detail)</option></select>
       <button id="back-main-menu" class="text-button">KEMBALI KE MENU UTAMA</button>
     </div>
   </section>
 
-  <div class="controls-hint hud-only"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Bergerak</span><span><kbd>SHIFT</kbd> Lari</span><span><kbd>SPACE</kbd> Lompat</span><span><kbd>E</kbd> Interaksi</span><span><kbd>MOUSE</kbd> Kamera</span></div>
+  <div class="controls-hint hud-only"><span><kbd>W</kbd> Maju <kbd>A</kbd> Kiri <kbd>S</kbd> Mundur <kbd>D</kbd> Kanan</span><span><kbd>SHIFT</kbd> Lari</span><span><kbd>SPACE</kbd> Lompat</span><span><kbd>E</kbd> Interaksi</span><span><kbd>MOUSE</kbd> Kamera</span><span><kbd>ESC</kbd> Jeda</span></div>
   <div class="bottom-brand hud-only"><span class="wave-dot"></span> PALABUHANRATU · JAWA BARAT · INDONESIA</div>
   <div id="loading" class="loading-screen"><div class="loading-logo">PL</div><div class="loading-title">Menyiapkan Palabuhanratu…</div><div class="loading-track"><span></span></div><small>MEMUAT DUNIA 3D DAN KARAKTER RAZKA</small></div>
   <div id="error-banner" class="error-banner" hidden></div>

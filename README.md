@@ -1,79 +1,62 @@
-# PALABUHANRATU LIFE — Open World Coastal Adventure
+# PALABUHANRATU LIFE — Coastal District Upgrade
 
-**Versi 0.2.0 — playable vertical slice**
+**Versi 0.3.0 — Three.js world/detail upgrade**
 
-Proyek game browser 3D berbasis HTML, CSS, JavaScript, Three.js, Vite dan GLB. Karakter utama `Razka` telah diganti dari karakter prosedural prototype sebelumnya ke model humanoid `razka_humanoid.glb` dengan skeleton/skin dan klip animasi dari paket Blender.
+Game simulasi kehidupan 3D berbasis browser. Proyek memakai HTML, CSS, JavaScript ES Modules, Three.js, Vite dan model pemain GLB.
 
-## Yang sudah terhubung dan dapat dimainkan
+Versi ini merupakan peningkatan besar dari vertical slice 0.2: geometri pantai dan laut diperluas, lingkungan permukiman dan pusat usaha dibuat lebih bervariasi, material permukaan mendapat tekstur procedural, palm tree dan kapal diperinci, NPC memiliki anatomi wajah serta pakaian yang lebih lengkap, kamera memiliki pemeriksaan tabrakan sederhana, dan pengaturan kualitas grafis ditambahkan.
 
-- Model pemain GLB di `public/assets/characters/razka_humanoid.glb`, dimuat memakai Three.js `GLTFLoader`.
-- Skeleton humanoid 19 joint dan tiga animasi yang tersedia pada file model: `Idle_Breathing`, `Walk_Cycle`, `Run_Cycle`.
-- Kamera third-person dengan kendali arah kamera melalui drag mouse dan zoom scroll.
-- Kontrol keyboard WASD/panah, Shift untuk lari, Space untuk melompat, E untuk interaksi, Esc untuk jeda.
-- Dukungan Gamepad API: analog kiri untuk bergerak, tombol A untuk lompat, B untuk interaksi, bumper kanan/klik stik untuk lari (pemetaan controller standar).
-- Area awal pesisir bergaya Palabuhanratu: rumah bilik sederhana, jalan kampung, jalan aspal, warung, gerobak bakso ikan, pantai berpasir, laut bergelombang, pohon kelapa, payung pantai, perahu, dan bukit latar.
-- NPC penduduk dan wisatawan dengan variasi tampilan sederhana, waypoint/rutinitas bergerak, dan dialog bahasa Indonesia atau Inggris.
-- Misi pertama: menjual bakso ikan kepada NPC pelanggan. Setiap transaksi mengurangi stok, menambah uang, dan memperbarui progres misi.
-- Interaksi rumah untuk istirahat dan gerobak untuk membeli stok tambahan.
-- Siklus waktu dasar dengan perubahan warna langit dan intensitas cahaya.
-- Menu Start, Continue, Load Save JSON, Pause, Save, Export Save JSON.
-- IndexedDB sebagai penyimpanan utama, dengan fallback localStorage.
-- Autosave setiap 90 detik waktu permainan berjalan serta save setelah transaksi.
+> **Penting tentang realisme:** dunia 3D ini masih merupakan kawasan procedural yang terinspirasi lingkungan pesisir Palabuhanratu. Ia belum menjadi fotogrametri atau replika akurat seluruh kota Palabuhanratu. NPC procedural sekarang memiliki lebih banyak bagian anatomi dan variasi, tetapi belum setara manusia hasil scan/fotogrametri. Karakter Razka masih memakai GLB yang sudah ada di proyek; GLB itu belum diganti dengan hasil scan wajah baru. Panduan penggantian aset GLB disediakan di `ASSET_PIPELINE.md`.
 
-## Fitur yang belum selesai
+## Yang ditingkatkan pada 0.3.0
 
-Ini adalah fondasi Phase 1/vertical slice, bukan keseluruhan open world. Hal berikut belum diimplementasikan: peta geografis Palabuhanratu yang tervalidasi, sistem jalan/terrain berbasis OpenStreetMap, NPC generatif dengan AI eksternal, berenang, kendaraan/angkot/delman yang dapat dinaiki, dealer, interior rumah yang sepenuhnya dapat dimasuki, farming, beli tanah, sistem bangun/upgrade, cuaca hujan, minimap, audio, collision mesh detail, dan animasi duduk/makan/mengendarai.
+### Lingkungan dan permukaan
+- Terrain pesisir lebih luas dengan elevasi bukit/area belakang yang berubah halus.
+- Hamparan pasir pantai bertekstur granular, variasi warna, butiran dan kerang kecil.
+- Aspal bertekstur agregat, bercak dan retakan procedural.
+- Tekstur rumput, beton, kayu dan genteng dibuat lokal saat runtime; tidak memerlukan request eksternal.
+- Jalan utama dan cabang jalan lingkungan, marka, bahu jalan, trotoar, saluran drainase serta lampu jalan.
+- Rumah warga dengan pondasi, dinding berwarna berbeda, jendela, pintu panel, teras, atap genteng, talang dan sebagian unit AC.
+- Deretan toko/warung, pasar pesisir, masjid, balai warga, pos pantai, gerobak bakso ikan, warung pantai, pohon buah dan kebun.
+- Kawasan pelabuhan ikan dengan area bongkar muat, bangunan pelelangan, peti ikan dan kapal nelayan bercadik.
+- Pohon kelapa dengan batang meruncing, pelepah dan anak daun; vegetasi pantai dan perbukitan.
+- Laut PBR dengan beberapa gelombang, garis buih dan buih pecah yang bergerak.
 
-Lingkungan saat ini adalah kawasan awal bergaya pesisir yang dibuat untuk gameplay dan belum merepresentasikan tata letak/koordinat riil Palabuhanratu secara presisi. Data peta dan aset lokasi asli perlu ditambahkan dan divalidasi pada fase berikutnya. Jangan menganggap bentuk dan jarak objek pada prototype sebagai data geografis resmi.
+### Karakter dan NPC
+- Karakter utama Razka tetap dimuat dari `public/assets/characters/razka_humanoid.glb` melalui GLTFLoader.
+- Pivot model Razka dinormalisasi berdasarkan bounding box supaya kaki berada di permukaan tanah dan tinggi mendekati 1,72 m.
+- Material GLB diproses untuk tekstur anisotropic filtering, roughness dan metalness yang lebih sesuai.
+- NPC procedural memiliki bentuk kepala, telinga, mata, iris, pupil, alis, hidung, mulut, rambut dengan beberapa gaya, hijab/topi, kerah, plaket, kancing, saku, lengan atas/bawah, tangan, jari sederhana, kaki terartikulasi dan sepatu.
+- Variasi warna kulit, bentuk tubuh, rambut, pakaian, dan aktivitas. Rutinitas waypoint dan percakapan dua bahasa tetap tersedia.
 
-## Deploy langsung ke web dengan GitHub + Vercel
+### Kontrol, kamera, dan performa
+- `A` atau panah kiri = bergerak ke kiri relatif kamera.
+- `D` atau panah kanan = bergerak ke kanan relatif kamera.
+- `W` maju, `S` mundur, `Shift` berlari, `Space` melompat, `E` interaksi, `Esc` jeda.
+- Analog kiri gamepad bergerak dan analog kanan menggerakkan kamera.
+- Tombol gamepad standar: A melompat, X interaksi, B menutup dialog, bumper/trigger untuk berlari.
+- Dead-zone analog berbasis radius agar karakter tidak bergerak sendiri ketika stick sedikit drift.
+- Input gamepad memakai deteksi tepi tombol agar jump/interaksi tidak berulang setiap frame selama tombol ditekan.
+- Kamera third-person melakukan pemeriksaan tabrakan sederhana terhadap footprint bangunan.
+- Pilihan kualitas grafis Rendah/Sedang/Tinggi untuk mengatur pixel ratio dan bayangan. Sedang menjadi nilai awal.
 
-Proyek ini sudah disiapkan untuk deploy sebagai situs statis Vite di Vercel. File `vercel.json` menetapkan perintah build `npm run build` dan folder hasil `dist/`. Tidak diperlukan server Node.js yang berjalan terus-menerus untuk versi game saat ini.
-
-### A. Simpan source code ke GitHub
-
-1. Ekstrak folder `palabuhanratu-life` dari ZIP. Jangan mengunggah file ZIP sebagai isi repository; unggah isi folder proyek.
-2. Di GitHub, buat repository baru bernama `palabuhanratu-life` (Private disarankan selama proyek masih dikembangkan).
-3. Dari Command Prompt/Terminal di dalam folder proyek, jalankan:
-
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial Palabuhanratu Life v0.2.0"
-   git branch -M main
-   git remote add origin https://github.com/USERNAME/palabuhanratu-life.git
-   git push -u origin main
-   ```
-
-4. Ganti `USERNAME` dengan nama akun GitHub Anda. Jika repository sudah memiliki commit awal, ikuti instruksi GitHub untuk menggabungkan atau push ke repository tersebut.
-
-### B. Terbitkan melalui Vercel
-
-1. Masuk ke Vercel menggunakan akun Anda.
-2. Pilih **Add New → Project**, lalu import repository `palabuhanratu-life` dari GitHub.
-3. Pastikan pengaturan proyek berikut:
-   - Framework Preset: **Vite**
-   - Root Directory: `./`
-   - Install Command: `npm install`
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-4. Pilih **Deploy**. Setelah build berhasil, Vercel akan memberikan alamat web `*.vercel.app`.
-5. Setelah integrasi GitHub aktif, setiap push baru ke branch yang terhubung akan memicu deployment baru secara otomatis.
-
-### C. Catatan penting sebelum dibagikan
-
-- File karakter `public/assets/characters/razka_humanoid.glb` ikut disimpan di repository dan akan disajikan sebagai aset web.
-- Save game versi ini disimpan di browser pengguna menggunakan IndexedDB/localStorage. Data save tidak otomatis tersinkron antarperangkat atau antarbrowser; gunakan Export/Import JSON untuk memindahkannya.
-- Versi saat ini belum memiliki backend/server database, akun pengguna, atau sinkronisasi cloud.
-- Tidak ada API key yang perlu dimasukkan sebagai Vercel Environment Variable untuk build versi ini. Jangan menambahkan secret ke source code frontend.
-- Repository GitHub berisi source code; Vercel menjadi tempat hosting web hasil build. Keduanya memiliki fungsi berbeda.
+### Aktivitas game
+- Rumah Razka: istirahat dan simpan permainan.
+- Gerobak bakso: tambah stok dan jual kepada NPC.
+- Warung pantai: beli kopi atau mi instan.
+- Pasar pesisir: beli stok bakso.
+- Save/Load IndexedDB dengan fallback localStorage dan ekspor/impor JSON tetap tersedia.
 
 ## Menjalankan di Windows
 
-Persyaratan: Windows 10/11, Node.js LTS (disarankan Node 20 atau lebih baru), dan browser desktop modern dengan WebGL 2.
+Persyaratan:
+- Windows 10/11 64-bit.
+- Node.js LTS (disarankan Node 20 atau lebih baru).
+- Browser desktop modern yang mendukung WebGL 2.
+- Koneksi internet untuk pemasangan dependensi npm pertama kali.
 
-1. Ekstrak ZIP proyek ke folder, misalnya `D:\Game\palabuhanratu-life`.
-2. Buka folder tersebut di VS Code atau Command Prompt.
+1. Ekstrak ZIP proyek.
+2. Buka folder `palabuhanratu-life` di VS Code atau Command Prompt.
 3. Jalankan:
 
    ```bash
@@ -81,31 +64,82 @@ Persyaratan: Windows 10/11, Node.js LTS (disarankan Node 20 atau lebih baru), da
    npm run dev
    ```
 
-4. Buka URL yang ditampilkan Vite, biasanya `http://localhost:5173`.
-5. Pilih **MULAI PERMAINAN**.
+4. Buka alamat Vite yang muncul, biasanya `http://localhost:5173`.
+5. Klik **MULAI PERMAINAN**.
 
-Build produksi:
+Build produksi lokal:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-Folder hasil build adalah `dist/`.
+Hasil build ada di `dist/`.
 
-## Struktur
+## Kontrol
+
+| Input | Fungsi |
+|---|---|
+| W / Panah atas | Maju mengikuti arah kamera |
+| S / Panah bawah | Mundur |
+| A / Panah kiri | Kiri |
+| D / Panah kanan | Kanan |
+| Shift kiri/kanan | Berlari |
+| Space | Melompat |
+| E | Interaksi |
+| Drag mouse kiri/kanan | Putar kamera |
+| Scroll mouse | Zoom kamera |
+| Esc | Jeda / tutup dialog |
+| Gamepad analog kiri | Bergerak |
+| Gamepad analog kanan | Kamera |
+| Gamepad A | Melompat |
+| Gamepad X | Interaksi |
+| Gamepad B | Tutup dialog |
+| LB/RB atau RT | Berlari |
+
+Gerakan A/D adalah relatif terhadap arah kamera, bukan sumbu dunia tetap. Ketika kamera diputar, A tetap bergerak ke kiri layar dan D ke kanan layar.
+
+## GitHub + Vercel
+
+File `vercel.json` sudah menyiapkan project sebagai Vite static build:
+
+- Framework: Vite
+- Install: `npm install`
+- Build: `npm run build`
+- Output: `dist`
+
+Jika repository sudah terhubung ke Vercel, ekstrak isi folder proyek, lalu commit dan push ke branch yang menjadi production branch (umumnya `main`). Vercel akan menjalankan build otomatis.
+
+Contoh dari Command Prompt di folder proyek:
+
+```bash
+git add .
+git commit -m "Upgrade coastal environment, NPC detail and controls v0.3.0"
+git push origin main
+```
+
+Jangan menghapus `public/assets/characters/razka_humanoid.glb`; file tersebut dimuat dari URL `/assets/characters/razka_humanoid.glb`.
+
+## Struktur folder
 
 ```text
 palabuhanratu-life/
 ├── index.html
 ├── package.json
+├── vite.config.js
 ├── vercel.json
-├── .vercelignore
 ├── README.md
+├── ASSET_NOTES.md
+├── ASSET_PIPELINE.md
+├── UPGRADE_REPORT.md
 ├── public/
 │   └── assets/
-│       ├── characters/razka_humanoid.glb
-│       └── reference/razka-reference.png
+│       ├── characters/
+│       │   └── razka_humanoid.glb
+│       ├── npcs/
+│       │   └── README.md
+│       └── reference/
+│           └── razka-reference.png
 └── src/
     ├── main.js
     ├── World.js
@@ -115,36 +149,21 @@ palabuhanratu-life/
     └── style.css
 ```
 
-## Kontrol
+## Batasan yang perlu diketahui
 
-| Input | Aksi |
-|---|---|
-| W / A / S / D atau panah | Bergerak |
-| Shift | Berlari |
-| Space | Melompat |
-| E | Berinteraksi dengan NPC, rumah, atau gerobak |
-| Esc | Jeda / lanjut |
-| Drag mouse di layar game | Putar kamera |
-| Scroll mouse | Zoom kamera |
-| Gamepad analog kiri | Bergerak |
-| Gamepad analog kanan | Kamera |
-| Gamepad A | Melompat |
-| Gamepad B | Berinteraksi |
-| Gamepad RB / klik stik kanan | Berlari |
+1. Model bangunan, pantai, pohon, kapal, jalan dan NPC pada versi ini dihasilkan procedural oleh Three.js. Itu meningkatkan kepadatan visual, tetapi belum menggantikan hasil pemodelan manual/fotogrametri.
+2. Tata letak dunia belum diturunkan dari survey koordinat atau data OSM aktual; tempat dan jarak di dalam game tidak boleh dianggap sebagai navigasi geografis resmi.
+3. Citra Google Earth tidak diekstrak atau disalin. Untuk replika geografis yang akurat, gunakan data OpenStreetMap/elevasi/foto yang lisensinya mengizinkan penggunaan tersebut dan validasi titik koordinatnya.
+4. NPC procedural lebih detail daripada mannequin sederhana, tetapi belum fotorealistis. Untuk hasil mendekati manusia asli dibutuhkan GLB terpisah dengan mesh wajah berkualitas tinggi, tekstur kulit PBR, rambut strand/card, pakaian dengan simulasi/normal map, skeleton, dan animasi mocap. Panduan penggantian aset ada di `ASSET_PIPELINE.md`.
+5. Model Razka yang disertakan tetap aset prosedural sebelumnya; versi ini memperbaiki penempatan dan penanganan materialnya, bukan membuat wajah hasil scan baru.
+6. Tidak semua sistem dalam master plan sudah dibuat. Kendaraan yang bisa dinaiki, renang, dealer, farming penuh, beli tanah, konstruksi modular, traffic simulation, multiplayer dan generative AI NPC belum tersedia.
 
-## Penyimpanan
+## Sumber dan lisensi
 
-Save otomatis menggunakan IndexedDB pada browser yang sama. Gunakan menu jeda → **EKSPOR SAVE JSON** untuk menyalin progres ke file komputer. Di perangkat/browser lain, gunakan **MUAT SAVE DARI KOMPUTER** pada menu awal untuk mengimpor file JSON.
+- Three.js: MIT; digunakan sebagai renderer dan runtime 3D.
+- Vite: MIT; digunakan untuk dev server dan static build.
+- Model Razka GLB dan gambar referensinya merupakan aset proyek dari percakapan ini.
+- Tekstur procedural dibuat saat runtime dari kode proyek.
+- Tidak ada file citra Google Earth yang dibundel.
 
-## Catatan model GLB
-
-Model game berasal dari `razka_humanoid.glb` yang sudah disiapkan sebelumnya. Koordinat model menggunakan Y-up dan menghadap +Z. Proyek mengasumsikan berkas GLB berada pada URL `/assets/characters/razka_humanoid.glb`. Bila karakter tidak tampil, periksa Developer Tools → Network dan pastikan file tersebut dapat diakses.
-
-Model ini adalah karakter prosedural 3D ber-skinning dan animasi dasar, bukan hasil pemindaian 3D fotorealistik atau pemodelan wajah identik dari foto.
-
-## Atribusi dan sumber aset
-
-- Three.js digunakan sebagai library grafis 3D.
-- Model Razka dibuat untuk proyek ini berdasarkan referensi karakter yang disediakan pengguna.
-- Lingkungan 3D pada versi ini dibuat secara prosedural; belum memakai ekstraksi citra Google Earth atau data geometri lokasi yang disalin dari layanan peta.
-- Sebelum menambahkan peta, imagery, model bangunan, atau foto dari sumber eksternal, periksa syarat lisensi/atribusi sumber tersebut.
+Simpan informasi lisensi pada setiap GLB/tekstur pihak ketiga baru sebelum menambahkan ke folder `public/assets/`.

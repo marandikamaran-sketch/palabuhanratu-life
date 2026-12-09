@@ -17,14 +17,15 @@ const ui = {
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#b8d8e2');
-scene.fog = new THREE.FogExp2('#b8d8e2', 0.0085);
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, .1, 220);
+scene.fog = new THREE.FogExp2('#b8d8e2', 0.0048);
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, .1, 520);
 camera.position.set(-12, 2.72, -14.45); camera.lookAt(-12, 1.15, -7.4);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.45));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
@@ -33,16 +34,35 @@ ui.scene.appendChild(renderer.domElement);
 const hemiLight = new THREE.HemisphereLight(0xdff4ff, 0x82745b, 1.8);
 scene.add(hemiLight);
 const sun = new THREE.DirectionalLight(0xffe5b5, 2.5);
-sun.position.set(-28, 48, -18); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left = -48; sun.shadow.camera.right = 48; sun.shadow.camera.top = 48; sun.shadow.camera.bottom = -48;
-sun.shadow.bias = -0.00018; sun.shadow.normalBias = .025; scene.add(sun);
-const fill = new THREE.DirectionalLight(0x8ed2eb, .75); fill.position.set(24, 15, 35); scene.add(fill);
+sun.position.set(-38, 72, -46); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 240; sun.shadow.camera.left = -120; sun.shadow.camera.right = 120; sun.shadow.camera.top = 120; sun.shadow.camera.bottom = -120;
+sun.shadow.radius = 3; sun.shadow.bias = -0.00012; sun.shadow.normalBias = .035; scene.add(sun);
+const fill = new THREE.DirectionalLight(0x8ed2eb, .85); fill.position.set(42, 22, 68); scene.add(fill);
+const skyFill = new THREE.DirectionalLight(0xffe9ce, .28); skyFill.position.set(-80, 35, -25); scene.add(skyFill);
+
+const qualityControl = document.getElementById('graphics-quality');
+function applyGraphicsQuality(level = 'medium', notify = false) {
+  const profiles = { low: { pixelRatio: 1, shadows: 1024, enabled: false, exposure: 1.08 }, medium: { pixelRatio: 1.4, shadows: 1536, enabled: true, exposure: 1.12 }, high: { pixelRatio: 1.75, shadows: 2048, enabled: true, exposure: 1.16 } };
+  const profile = profiles[level] || profiles.medium;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatio));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = profile.enabled;
+  sun.shadow.mapSize.set(profile.shadows, profile.shadows);
+  sun.shadow.camera.updateProjectionMatrix();
+  renderer.toneMappingExposure = profile.exposure;
+  localStorage.setItem('palabuhanratu-graphics-quality', level);
+  if (qualityControl && qualityControl.value !== level) qualityControl.value = level;
+  if (notify) toast(`Kualitas grafis: ${level === 'high' ? 'Tinggi' : level === 'low' ? 'Rendah' : 'Sedang'}`);
+}
+applyGraphicsQuality(localStorage.getItem('palabuhanratu-graphics-quality') || 'medium');
+qualityControl?.addEventListener('change', () => applyGraphicsQuality(qualityControl.value, true));
 
 const world = buildWorld(scene);
 const player = new PlayerCharacter(scene, result => {
   if (result.error) showError('Model GLB Razka gagal dimuat. Pastikan folder public/assets/characters/razka_humanoid.glb tersedia.');
   else toast(`Karakter Razka siap · ${result.clips.length} animasi GLB dimuat`);
 });
+player.rendererMaxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 const npcManager = createNPCManager(scene);
 const saveManager = new SaveManager();
 
@@ -174,9 +194,19 @@ function interactWithPoint(point) {
     showDialog('Gerobak Bakso Ikan', `Persediaan saat ini ${state.stock} porsi. Harga jual standar Rp15.000 per porsi.`, [
       { label: 'Beli bahan bakso · Rp30.000 (10 porsi)', primary: true, run: () => {
         if (state.money < 30000) { toast('Uang belum cukup untuk membeli bahan bakso.'); return; }
-        state.money -= 30000; state.stock += 10; updateHUD(); toast('Stok bertambah 10 porsi.');
+        state.money -= 30000; state.stock += 10; updateHUD(); toast('Stok bertambah 10 porsi.'); saveGame(false);
       } },
       { label: 'Periksa dagangan', run: () => toast(`Stok tersedia: ${state.stock} porsi.`) }
+    ]);
+  } else if (point.type === 'warung') {
+    showDialog('Warung Pantai', 'Warung sederhana di tepi Pantai Palabuhanratu. Pilih makanan atau minuman untuk mengisi tenaga.', [
+      { label: 'Kopi hitam · Rp5.000', primary: true, run: () => { if (state.money < 5000) return toast('Uang belum cukup.'); state.money -= 5000; updateHUD(); toast('Kopi hitam hangat. Tenaga terasa pulih.'); saveGame(false); } },
+      { label: 'Mi instan · Rp8.000', run: () => { if (state.money < 8000) return toast('Uang belum cukup.'); state.money -= 8000; updateHUD(); toast('Kamu menikmati mi instan di warung.'); saveGame(false); } }
+    ]);
+  } else if (point.type === 'market') {
+    showDialog('Pasar Pesisir', 'Pasar kecil tempat warga membeli kebutuhan sehari-hari dan bahan dagangan.', [
+      { label: 'Beli bahan bakso · Rp30.000', primary: true, run: () => { if (state.money < 30000) return toast('Uang belum cukup.'); state.money -= 30000; state.stock += 10; updateHUD(); toast('Kamu mendapatkan 10 porsi stok bakso.'); saveGame(false); } },
+      { label: 'Lihat-lihat pasar', run: () => toast('Pedagang mulai menata sayur, ikan, dan kebutuhan rumah tangga.') }
     ]);
   }
 }
@@ -187,7 +217,7 @@ function getNearestInteractable() {
   let best = npcNear ? { kind: 'npc', target: npcNear.npc, distance: npcNear.distance, label: `Bicara dengan ${npcNear.npc.name}` } : null;
   for (const point of world.interactionPoints) {
     const dist = p.distanceTo(point.position);
-    if (dist < point.radius && (!best || dist < best.distance)) best = { kind: 'point', target: point, distance: dist, label: point.type === 'home' ? 'Masuk / gunakan rumah' : 'Periksa gerobak bakso' };
+    if (dist < point.radius && (!best || dist < best.distance)) best = { kind: 'point', target: point, distance: dist, label: ({ home: 'Masuk / gunakan rumah', cart: 'Periksa gerobak bakso', warung: 'Masuk warung pantai', market: 'Kunjungi pasar pesisir' })[point.type] || 'Berinteraksi' };
   }
   return best;
 }
@@ -263,6 +293,7 @@ $('back-main-menu').addEventListener('click', async () => {
 });
 
 window.addEventListener('keydown', event => {
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
   keys.add(event.code);
   if (event.code === 'Space' && !event.repeat) jumpQueued = true;
@@ -272,7 +303,7 @@ window.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
-window.addEventListener('blur', () => { keys.clear(); mouseDown = false; });
+window.addEventListener('blur', () => { keys.clear(); mouseDown = false; previousPadButtons.clear(); });
 renderer.domElement.addEventListener('pointerdown', event => {
   if (event.button !== 0 && event.button !== 2) return;
   mouseDown = true; previousMouse.x = event.clientX; previousMouse.y = event.clientY;
@@ -289,27 +320,47 @@ renderer.domElement.addEventListener('pointermove', event => {
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 renderer.domElement.addEventListener('wheel', event => { cameraDistance = THREE.MathUtils.clamp(cameraDistance + Math.sign(event.deltaY) * .55, 4.2, 12); }, { passive: true });
 
+const previousPadButtons = new Map();
+function buttonPressedEdge(pad, index) {
+  const key = `${pad.index}:${index}`;
+  const pressed = !!pad.buttons?.[index]?.pressed;
+  const previous = previousPadButtons.get(key) || false;
+  previousPadButtons.set(key, pressed);
+  return pressed && !previous;
+}
 function getGamepadInput() {
   let x = 0, y = 0, lookX = 0, lookY = 0, run = false;
   const pads = navigator.getGamepads?.() || [];
   for (const pad of pads) {
     if (!pad?.connected) continue;
-    x = pad.axes?.[0] || 0; y = pad.axes?.[1] || 0;
-    if (Math.abs(x) < .16) x = 0; if (Math.abs(y) < .16) y = 0;
-    lookX = pad.axes?.[2] || 0; lookY = pad.axes?.[3] || 0;
-    if (Math.abs(lookX) < .18) lookX = 0; if (Math.abs(lookY) < .18) lookY = 0;
-    if (pad.buttons?.[0]?.pressed) jumpQueued = true;
-    if (pad.buttons?.[1]?.pressed) interactQueued = true;
-    run = !!pad.buttons?.[5]?.pressed || !!pad.buttons?.[10]?.pressed;
+    x = pad.axes?.[0] || 0;
+    y = pad.axes?.[1] || 0;
+    lookX = pad.axes?.[2] || 0;
+    lookY = pad.axes?.[3] || 0;
+    // Radial dead-zone avoids drift, while preserving gradual analog control.
+    const magnitude = Math.hypot(x, y);
+    if (magnitude < .17) { x = 0; y = 0; }
+    else if (magnitude > .17) { const scale = Math.min(1, (magnitude - .17) / .83) / magnitude; x *= scale; y *= scale; }
+    const lookMagnitude = Math.hypot(lookX, lookY);
+    if (lookMagnitude < .2) { lookX = 0; lookY = 0; }
+    else { const scale = Math.min(1, (lookMagnitude - .2) / .8) / lookMagnitude; lookX *= scale; lookY *= scale; }
+    // Standard XInput layout: A = jump, X = interact, left bumper = sprint.
+    if (buttonPressedEdge(pad, 0)) jumpQueued = true;
+    if (buttonPressedEdge(pad, 2)) interactQueued = true;
+    if (buttonPressedEdge(pad, 1) && state.dialogOpen) closeDialog();
+    run = !!pad.buttons?.[4]?.pressed || !!pad.buttons?.[5]?.pressed || (pad.buttons?.[7]?.value || 0) > .6;
     break;
   }
   return { x, y, lookX, lookY, run };
 }
 function getMoveInput() {
+  // Keyboard layout is camera-relative: A/Left = left, D/Right = right.
   let x = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
   let y = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-  const pad = getGamepadInput(); x += pad.x; y -= pad.y;
-  const length = Math.hypot(x, y); if (length > 1) { x /= length; y /= length; }
+  const pad = getGamepadInput();
+  x += pad.x; y -= pad.y;
+  const length = Math.hypot(x, y);
+  if (length > 1) { x /= length; y /= length; }
   return { x, y, lookX: pad.lookX, lookY: pad.lookY, run: keys.has('ShiftLeft') || keys.has('ShiftRight') || pad.run };
 }
 
@@ -322,7 +373,7 @@ function updatePlayer(dt) {
   moveDirection.set(0, 0, 0).addScaledVector(forward, input.y).addScaledVector(right, input.x);
   const moving = moveDirection.lengthSq() > .001;
   if (moving) moveDirection.normalize();
-  const speed = input.run ? 5.1 : 2.65;
+  const speed = input.run ? 5.8 : 3.15;
   const actualSpeed = moving ? speed * Math.min(1, Math.hypot(input.x, input.y)) : 0;
   const nextX = player.root.position.x + moveDirection.x * actualSpeed * dt;
   const nextZ = player.root.position.z + moveDirection.z * actualSpeed * dt;
@@ -344,7 +395,8 @@ function updateCamera(dt) {
   cameraTarget.set(p.x, p.y + 1.15, p.z);
   const horizontal = Math.cos(cameraPitch) * cameraDistance;
   desiredCamera.set(p.x - Math.sin(cameraYaw) * horizontal, p.y + 1.15 + Math.sin(cameraPitch) * cameraDistance, p.z - Math.cos(cameraYaw) * horizontal);
-  camera.position.lerp(desiredCamera, 1 - Math.exp(-7.5 * dt));
+  const safeCamera = world.resolveCamera ? world.resolveCamera(cameraTarget, desiredCamera) : desiredCamera;
+  camera.position.lerp(safeCamera, 1 - Math.exp(-8.5 * dt));
   camera.lookAt(cameraTarget);
 }
 
@@ -393,7 +445,7 @@ function animate() {
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  renderer.setSize(window.innerWidth, window.innerHeight); applyGraphicsQuality(localStorage.getItem('palabuhanratu-graphics-quality') || 'medium');
 });
 
 async function initialize() {
