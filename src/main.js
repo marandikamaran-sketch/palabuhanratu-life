@@ -59,8 +59,12 @@ qualityControl?.addEventListener('change', () => applyGraphicsQuality(qualityCon
 
 const world = buildWorld(scene);
 const player = new PlayerCharacter(scene, result => {
-  if (result.error) showError('Model GLB Razka gagal dimuat. Pastikan folder public/assets/characters/razka_humanoid.glb tersedia.');
-  else toast(`Karakter Razka siap · ${result.clips.length} animasi GLB dimuat`);
+  if (result.fallback) {
+    toast('Model GLB belum ditemukan. Karakter cadangan aktif; periksa aset karakter di hosting.');
+    console.warn('Diagnostik pemuatan karakter:', result.error?.message || 'Tidak ada detail tambahan.');
+  } else {
+    toast(`Karakter Razka siap · ${result.clips.length} animasi GLB dimuat`);
+  }
 });
 player.rendererMaxAnisotropy = renderer.capabilities.getMaxAnisotropy();
 const npcManager = createNPCManager(scene);

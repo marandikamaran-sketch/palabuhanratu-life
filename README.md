@@ -47,6 +47,11 @@ Versi ini merupakan peningkatan besar dari vertical slice 0.2: geometri pantai d
 - Pasar pesisir: beli stok bakso.
 - Save/Load IndexedDB dengan fallback localStorage dan ekspor/impor JSON tetap tersedia.
 
+## Dokumen proyek
+
+- `docs/TECHNICAL_DESIGN.md` — rancangan teknis, sumber geografi, peta target, arsitektur, aset, roadmap, dan status fitur.
+- `docs/PHASE1_STATUS.md` — daftar fitur Phase 1 serta checklist uji.
+
 ## Menjalankan di Windows
 
 Persyaratan:
@@ -167,3 +172,37 @@ palabuhanratu-life/
 - Tidak ada file citra Google Earth yang dibundel.
 
 Simpan informasi lisensi pada setiap GLB/tekstur pihak ketiga baru sebelum menambahkan ke folder `public/assets/`.
+
+## Hotfix 0.3.1 — pemuatan karakter
+
+- URL model Razka sekarang mengikuti `import.meta.env.BASE_URL`, lalu mencoba alamat alternatif yang aman untuk deployment root maupun subfolder.
+- Loader memeriksa status HTTP dan signature GLB sebelum mem-parsing model, sehingga pesan diagnosa lebih jelas daripada error generik.
+- Jika GLB tidak bisa diambil, permainan tetap berjalan memakai karakter sementara procedural bergaya kemeja batik biru-kuning. Karakter sementara bukan pengganti final model 3D Razka.
+
+### Pemeriksaan khusus deployment Vercel
+
+Setelah deployment, buka alamat berikut pada domain game (ganti domain dengan domain deployment):
+
+```text
+https://DOMAIN-GAME/assets/characters/razka_humanoid.glb
+```
+
+Berkas GLB seharusnya terunduh atau tampil sebagai berkas biner, bukan halaman HTML/404. Jika hasilnya 404, pastikan file ini ikut masuk ke branch GitHub yang dipakai Vercel dan nama folder/huruf besar-kecilnya persis sama:
+
+```text
+public/assets/characters/razka_humanoid.glb
+```
+
+Di komputer pengembang, periksa apakah aset ikut dilacak Git:
+
+```bash
+git ls-files public/assets/characters/razka_humanoid.glb
+```
+
+Jika perintah tersebut tidak menampilkan path, tambahkan file dan push ulang:
+
+```bash
+git add public/assets/characters/razka_humanoid.glb
+git commit -m "Add Razka GLB character asset"
+git push origin main
+```

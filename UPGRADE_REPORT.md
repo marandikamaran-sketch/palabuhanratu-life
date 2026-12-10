@@ -30,3 +30,11 @@
 - Animasi facial mocap/lip-sync.
 - Traffic dan kendaraan yang dapat dikendarai.
 - Renang, AI NPC generatif, farming penuh dan konstruksi modular.
+
+
+## Hotfix 0.3.1 — GLB loading resilience
+
+- Model Razka dimuat dengan `fetch` lalu diparsing oleh `GLTFLoader`, menggunakan URL berbasis Vite `BASE_URL` dan jalur alternatif.
+- Validasi HTTP, ukuran minimum, dan signature `glTF` ditambahkan sebelum parsing.
+- Jika aset tak tersedia atau parsing gagal, karakter cadangan procedural muncul dan permainan tetap dapat dimulai. Penyebab kegagalan dicatat di console dengan URL dan pesan yang lebih spesifik.
+- Pengecekan sintaks dan integritas arsip dilakukan; build Vite tetap perlu dijalankan setelah `npm install` pada mesin/pipeline yang memiliki akses ke npm registry.
