@@ -253,7 +253,7 @@ function makePerson(seed, id) {
   return root;
 }
 
-export function createNPCManager(scene) {
+export function createNPCManager(scene, world = null) {
   const npcs = npcSeeds.map((seed, i) => {
     const model = makePerson(seed, i); scene.add(model);
     return { ...seed, model, routeIndex: 0, wait: (i % 5) * .45, id: i };
@@ -290,9 +290,19 @@ export function createNPCManager(scene) {
         if (dist < .48) { npc.routeIndex = (npc.routeIndex + 1) % route.length; npc.wait = 1.2 + (npc.id % 3) * .8; }
         else {
           const dirX = dx / dist, dirZ = dz / dist;
-          speed = npc.role === 'Nelayan lokal' ? .5 : .72 + (npc.id % 3) * .08;
-          root.position.x += dirX * speed * dt; root.position.z += dirZ * speed * dt;
-          root.rotation.y = Math.atan2(dirX, dirZ);
+          speed = npc.role === 'Nelayan lokal' ? .42 : .62 + (npc.id % 3) * .06;
+          const nextX = root.position.x + dirX * speed * dt;
+          const nextZ = root.position.z + dirZ * speed * dt;
+          if (!world || world.isWalkable(nextX, nextZ, .34)) {
+            root.position.x = nextX;
+            root.position.z = nextZ;
+            root.rotation.y = THREE.MathUtils.damp(root.rotation.y, Math.atan2(dirX, dirZ), 7, dt);
+          } else {
+            // Turn at a blocked route point instead of walking through a wall or stall.
+            npc.routeIndex = (npc.routeIndex + 1) % route.length;
+            npc.wait = .75;
+            speed = 0;
+          }
         }
       } else {
         npc.wait = Math.max(npc.wait, .18);
@@ -314,5 +324,11 @@ export function createNPCManager(scene) {
     }
     return best ? { npc: best, distance: bestDistance } : null;
   }
-  return { npcs, update, getNearby };
+  function getCollisionBodies() {
+    return npcs.filter(npc => npc.model.visible).map(npc => ({
+      position: npc.model.position,
+      radius: npc.build === 'stocky' ? .48 : .4
+    }));
+  }
+  return { npcs, update, getNearby, getCollisionBodies };
 }
