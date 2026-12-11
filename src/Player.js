@@ -1,247 +1,319 @@
 import * as THREE from 'three';
 
-// Small shared toon ramp: three painted light bands instead of realistic PBR shading.
-const toonRamp = (() => {
-  const data = new Uint8Array([96, 158, 224, 255]);
-  const texture = new THREE.DataTexture(data, 4, 1, THREE.RedFormat);
-  texture.minFilter = THREE.NearestFilter;
-  texture.magFilter = THREE.NearestFilter;
+const CELL_W = 128;
+const CELL_H = 192;
+const COLS = 4;
+const ROWS = 2;
+
+function rgba(hex, alpha = 1) {
+  const value = hex.replace('#', '');
+  const n = parseInt(value, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
+function shade(hex, amount = -22) {
+  const value = hex.replace('#', '');
+  const channels = [0, 2, 4].map(i => parseInt(value.slice(i, i + 2), 16));
+  return '#' + channels.map(v => Math.round(THREE.MathUtils.clamp(v + amount, 0, 255)).toString(16).padStart(2, '0')).join('');
+}
+
+function drawPath(ctx, points, fill, stroke = '#4d3933', lineWidth = 1.5) {
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i];
+    if (p.length === 6) ctx.bezierCurveTo(p[0], p[1], p[2], p[3], p[4], p[5]);
+    else ctx.lineTo(p[0], p[1]);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+}
+
+function gradient(ctx, x1, y1, x2, y2, stops) {
+  const g = ctx.createLinearGradient(x1, y1, x2, y2);
+  for (const [stop, color] of stops) g.addColorStop(stop, color);
+  return g;
+}
+
+function drawCharacterFrame(ctx, palette, direction, step, isPlayer) {
+  const { skin, shirt, pants, hair, hairStyle, bag } = palette;
+  const skinDark = shade(skin, -25);
+  const shirtDark = shade(shirt, -35);
+  const pantsDark = shade(pants, -30);
+  const hairDark = shade(hair, -18);
+  const walking = step === 1;
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.translate(CELL_W / 2, 0);
+
+  const shadow = ctx.createRadialGradient(0, 181, 3, 0, 181, 30);
+  shadow.addColorStop(0, 'rgba(39,42,29,.28)');
+  shadow.addColorStop(1, 'rgba(39,42,29,0)');
+  ctx.fillStyle = shadow;
+  ctx.beginPath(); ctx.ellipse(0, 181, 29, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+  const leg = (side, amount) => {
+    ctx.save();
+    ctx.translate(side * 8, 132);
+    ctx.rotate(amount * .13);
+    drawPath(ctx, [
+      [-7, 0], [7, 0], [8, 19], [6, 40], [5, 46],
+      [0, 49], [-6, 45], [-7, 22]
+    ], gradient(ctx, -7, 0, 8, 0, [[0, pantsDark], [.45, pants], [1, shade(pants, 18)]]), '#4b4640', 1.15);
+    ctx.strokeStyle = rgba(pantsDark, .65); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-5, 22); ctx.quadraticCurveTo(0, 25, 6, 22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-4, 42); ctx.quadraticCurveTo(0, 44, 5, 42); ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(side * 8 + (walking ? amount * 2 : 0), 177);
+    ctx.rotate(amount * .11);
+    drawPath(ctx, [
+      [-7, -4], [5, -5], [9, 0], [13, 5], [12, 9],
+      [5, 11], [-10, 10], [-13, 6], [-11, 1]
+    ], gradient(ctx, -8, -3, 8, 8, [[0, '#4d5050'], [.55, '#252a2b'], [1, '#11191b']]), '#2b3030', 1.1);
+    ctx.strokeStyle = 'rgba(245,232,205,.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-8, 7); ctx.quadraticCurveTo(1, 10, 10, 6); ctx.stroke();
+    ctx.restore();
+  };
+  leg(-1, walking ? -1 : 0);
+  leg(1, walking ? 1 : 0);
+
+  const arm = (side, swing) => {
+    ctx.save();
+    ctx.translate(side * 22, 91);
+    ctx.rotate(swing * .19 * side);
+    drawPath(ctx, [
+      [-6, -5], [5, -6], [10, 6], [9, 20], [7, 30],
+      [4, 39], [-3, 40], [-8, 34], [-7, 22], [-10, 8]
+    ], gradient(ctx, -7, 0, 9, 22, [[0, shirtDark], [.45, shirt], [1, shade(shirt, 12)]]), '#70423c', 1.25);
+    drawPath(ctx, [
+      [-7, 28], [6, 27], [5, 39], [3, 48], [-2, 51],
+      [-7, 48], [-9, 40]
+    ], gradient(ctx, -7, 28, 7, 45, [[0, skinDark], [.48, skin], [1, shade(skin, 15)]]), '#765447', 1.0);
+    ctx.beginPath(); ctx.ellipse(-3, 51, 5.5, 6.5, -.2, 0, Math.PI * 2);
+    ctx.fillStyle = skin; ctx.fill(); ctx.strokeStyle = '#765447'; ctx.lineWidth = .8; ctx.stroke();
+    ctx.restore();
+  };
+  arm(-1, walking ? -1 : 0);
+
+  const shirtFill = gradient(ctx, -25, 73, 26, 142, [
+    [0, shade(shirt, 12)], [.28, shirt], [.72, shirt], [1, shirtDark]
+  ]);
+  drawPath(ctx, [
+    [-13, 70], [-23, 75], [-28, 88], [-25, 105],
+    [-23, 130], [-18, 140], [-10, 145], [10, 145],
+    [19, 140], [24, 126], [26, 104], [26, 88],
+    [20, 76], [12, 71], [5, 68], [-5, 68]
+  ], shirtFill, '#69423b', 1.6);
+
+  ctx.strokeStyle = rgba(shade(shirt, -45), .7); ctx.lineWidth = 1.35;
+  ctx.beginPath(); ctx.moveTo(-18, 91); ctx.quadraticCurveTo(-10, 96, -9, 111); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(16, 94); ctx.quadraticCurveTo(9, 101, 10, 116); ctx.stroke();
+  ctx.strokeStyle = rgba('#fff4dc', .28); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-17, 81); ctx.quadraticCurveTo(-7, 75, -1, 77); ctx.stroke();
+
+  ctx.fillStyle = shade(shirt, -8);
+  ctx.beginPath(); ctx.moveTo(-8, 69); ctx.quadraticCurveTo(0, 79, 8, 69); ctx.lineTo(4, 84); ctx.quadraticCurveTo(0, 87, -4, 84); ctx.closePath(); ctx.fill();
+  if (isPlayer) {
+    ctx.strokeStyle = '#f5d17d'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(12, 81); ctx.lineTo(17, 130); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,240,199,.7)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(14, 83); ctx.lineTo(19, 128); ctx.stroke();
+  } else if (bag) {
+    ctx.strokeStyle = '#74553b'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-15, 78); ctx.quadraticCurveTo(-24, 98, -12, 133); ctx.stroke();
+    ctx.fillStyle = '#9a744f'; ctx.beginPath(); ctx.ellipse(-10, 127, 8, 11, -.3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,230,176,.82)';
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 91 + i * 10, 1.2, 0, Math.PI * 2); ctx.fill(); }
+  arm(1, walking ? 1 : 0);
+
+  ctx.fillStyle = skinDark;
+  ctx.beginPath(); ctx.roundRect(-7, 59, 14, 20, 5); ctx.fill();
+  const faceFill = gradient(ctx, -19, 36, 20, 82, [[0, shade(skin, 13)], [.5, skin], [1, skinDark]]);
+  ctx.beginPath(); ctx.ellipse(0, 49, 20, 25, 0, 0, Math.PI * 2);
+  ctx.fillStyle = faceFill; ctx.fill();
+  ctx.strokeStyle = '#755344'; ctx.lineWidth = 1.4; ctx.stroke();
+
+  if (direction !== 2) {
+    ctx.fillStyle = skin; ctx.strokeStyle = '#755344'; ctx.lineWidth = .9;
+    ctx.beginPath(); ctx.ellipse(-19, 51, 4.3, 6.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(19, 51, 4.3, 6.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  if (direction === 0 || direction === 1 || direction === 3) {
+    const sideView = direction === 1 || direction === 3;
+    const faceSide = direction === 1 ? 1 : direction === 3 ? -1 : 0;
+    if (!sideView) {
+      ctx.fillStyle = rgba('#dc8f79', .27);
+      ctx.beginPath(); ctx.ellipse(-11, 59, 5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(11, 59, 5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+      for (const x of [-7.5, 7.5]) {
+        ctx.fillStyle = '#fff5e9'; ctx.beginPath(); ctx.ellipse(x, 49, 3.6, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#30231e'; ctx.beginPath(); ctx.ellipse(x + .4, 50, 1.75, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + 1, 48.6, .8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = hairDark; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(x - 3, 43); ctx.quadraticCurveTo(x, 40, x + 3, 43); ctx.stroke();
+      }
+      ctx.fillStyle = skinDark; ctx.beginPath(); ctx.ellipse(0, 56, 2, 2.7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#824b44'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-4, 64); ctx.quadraticCurveTo(0, 67, 4, 64); ctx.stroke();
+    } else {
+      const eyeX = faceSide * 8;
+      ctx.fillStyle = '#fff5e9'; ctx.beginPath(); ctx.ellipse(eyeX, 49, 3.5, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#30231e'; ctx.beginPath(); ctx.arc(eyeX + faceSide, 50, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = skin; ctx.beginPath(); ctx.ellipse(faceSide * 18, 55, 4.5, 3, faceSide * .4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#824b44'; ctx.lineWidth = 1.25; ctx.beginPath(); ctx.moveTo(faceSide * 8, 64); ctx.quadraticCurveTo(faceSide * 13, 66, faceSide * 16, 63); ctx.stroke();
+    }
+  }
+
+  if (hairStyle === 'hijab') {
+    ctx.fillStyle = hair;
+    ctx.beginPath(); ctx.moveTo(-20, 43); ctx.quadraticCurveTo(-22, 18, 0, 18); ctx.quadraticCurveTo(23, 18, 20, 47);
+    ctx.lineTo(25, 91); ctx.quadraticCurveTo(13, 105, 0, 91); ctx.quadraticCurveTo(-16, 105, -25, 89); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = hairDark; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = shade(hair, 12); ctx.beginPath(); ctx.moveTo(-19, 45); ctx.quadraticCurveTo(0, 28, 19, 45);
+    ctx.quadraticCurveTo(11, 65, 0, 73); ctx.quadraticCurveTo(-12, 66, -19, 45); ctx.fill();
+  } else {
+    ctx.fillStyle = hair;
+    ctx.beginPath();
+    if (hairStyle === 'long' || hairStyle === 'ponytail') {
+      ctx.moveTo(-20, 50); ctx.quadraticCurveTo(-27, 18, 0, 18); ctx.quadraticCurveTo(27, 17, 21, 52);
+      ctx.lineTo(23, 120); ctx.quadraticCurveTo(17, 136, 10, 117); ctx.lineTo(12, 75);
+      ctx.quadraticCurveTo(0, 84, -13, 72); ctx.lineTo(-13, 117); ctx.quadraticCurveTo(-23, 130, -24, 108); ctx.closePath();
+    } else {
+      ctx.moveTo(-21, 50); ctx.quadraticCurveTo(-27, 18, -2, 17); ctx.quadraticCurveTo(21, 13, 23, 42);
+      ctx.quadraticCurveTo(19, 54, 11, 51); ctx.quadraticCurveTo(0, 39, -9, 49);
+      ctx.quadraticCurveTo(-17, 56, -21, 50); ctx.closePath();
+    }
+    ctx.fill();
+    ctx.strokeStyle = hairDark; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = rgba('#f0c39a', .18); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.quadraticCurveTo(-8, 23, 8, 25); ctx.stroke();
+    if (hairStyle === 'ponytail' || hairStyle === 'bun') {
+      ctx.fillStyle = hair; ctx.beginPath(); ctx.ellipse(0, 75, 8, 20, -.12, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  ctx.strokeStyle = rgba('#fff1d7', .25); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-13, 78); ctx.quadraticCurveTo(-19, 81, -20, 91); ctx.stroke();
+  ctx.restore();
+}
+
+export function createCharacterSprite(parent, palette = {}, isPlayer = false) {
+  const colors = {
+    skin: palette.skin || '#bd8060',
+    shirt: palette.shirt || '#d94d42',
+    pants: palette.pants || '#168dbb',
+    hair: palette.hair || '#28201e',
+    hairStyle: palette.hairStyle || 'short',
+    bag: palette.bag || false
+  };
+
+  const canvas = document.createElement('canvas');
+  canvas.width = CELL_W * COLS;
+  canvas.height = CELL_H * ROWS;
+  const ctx = canvas.getContext('2d', { alpha: true });
+  if (!ctx) throw new Error('Canvas 2D tidak tersedia untuk karakter.');
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      ctx.save();
+      ctx.translate(col * CELL_W, row * CELL_H);
+      drawCharacterFrame(ctx, colors, col, row, isPlayer);
+      ctx.restore();
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
   texture.generateMipmaps = false;
-  texture.needsUpdate = true;
-  return texture;
-})();
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.repeat.set(1 / COLS, 1 / ROWS);
+  texture.offset.set(0, .5);
 
-function makeMaterial(color) {
-  return new THREE.MeshToonMaterial({
-    color,
-    gradientMap: toonRamp
+  const material = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    alphaTest: .035,
+    depthTest: true,
+    depthWrite: true,
+    sizeAttenuation: true
   });
-}
+  const sprite = new THREE.Sprite(material);
+  sprite.position.y = .99;
+  sprite.scale.set(isPlayer ? 1.35 : 1.28, isPlayer ? 1.98 : 1.9, 1);
+  sprite.renderOrder = 2;
+  parent.add(sprite);
 
-function addMesh(parent, geometry, material, position, scale = [1, 1, 1]) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(position[0], position[1], position[2]);
-  mesh.scale.set(scale[0], scale[1], scale[2]);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-function capsule(length, radius, material, radialSegments = 12) {
-  const mesh = new THREE.Mesh(
-    new THREE.CapsuleGeometry(radius, length, 5, radialSegments),
-    material
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(isPlayer ? .38 : .34, 18),
+    new THREE.MeshBasicMaterial({ color: '#39412e', transparent: true, opacity: .22, depthWrite: false })
   );
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = .024;
+  shadow.scale.set(1, .52, 1);
+  parent.add(shadow);
 
-function curveLine(parent, points, material, radius = .012) {
-  const curve = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)));
-  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, radius, 5, false), material);
-  parent.add(mesh);
-  return mesh;
+  sprite.userData.setPose = (facingYaw, cameraYaw, moving, time) => {
+    const angle = Math.atan2(Math.sin(facingYaw - cameraYaw - Math.PI), Math.cos(facingYaw - cameraYaw - Math.PI));
+    const abs = Math.abs(angle);
+    let direction = 0;
+    if (abs > Math.PI * .75) direction = 2;
+    else if (angle > Math.PI * .25) direction = 1;
+    else if (angle < -Math.PI * .25) direction = 3;
+    const frame = moving ? (Math.floor(time * 7.2) % 2) : 0;
+    texture.offset.set(direction / COLS, frame === 0 ? .5 : 0);
+    sprite.material.rotation = 0;
+    sprite.scale.y = (isPlayer ? 1.98 : 1.9) + (moving ? Math.sin(time * 14) * .018 : Math.sin(time * 1.6) * .006);
+    shadow.scale.x = moving ? 1.02 : 1;
+    shadow.material.opacity = moving ? .18 : .22;
+  };
+  sprite.userData.texture = texture;
+  sprite.userData.shadow = shadow;
+  return sprite;
 }
 
 export class PlayerCharacter {
   constructor(scene) {
     this.scene = scene;
     this.root = new THREE.Group();
-    this.root.name = 'Player_Razka_Cartoon';
+    this.root.name = 'Player_Razka_2_5D_Sprite';
     this.root.position.set(-12, 0, -7.4);
     this.scene.add(this.root);
-
     this.ready = true;
-    this.modelHeight = 1.78;
-    this.currentAnimation = 'Idle_Cartoon';
-    this.model = new THREE.Group();
-    this.model.name = 'Razka_HandPainted_2_5D';
-    this.root.add(this.model);
-    this.buildCharacter();
+    this.currentAnimation = 'Idle_Sprite';
+    this.modelHeight = 1.98;
+    this.sprite = createCharacterSprite(this.root, {
+      skin: '#bd8060',
+      shirt: '#dc5145',
+      pants: '#168dbb',
+      hair: '#28201e',
+      hairStyle: 'short',
+      bag: false
+    }, true);
   }
 
-  buildCharacter() {
-    const mat = {
-      skin: makeMaterial('#bd8060'),
-      skinLight: makeMaterial('#e0a17f'),
-      skinShade: makeMaterial('#9c604c'),
-      hair: makeMaterial('#28201e'),
-      hairLight: makeMaterial('#47302a'),
-      shirt: makeMaterial('#dc5145'),
-      shirtLight: makeMaterial('#ef7460'),
-      shirtShade: makeMaterial('#b93d38'),
-      shirtTrim: makeMaterial('#f6d17b'),
-      pants: makeMaterial('#168dbb'),
-      pantsLight: makeMaterial('#35a9c9'),
-      pantsShade: makeMaterial('#116b94'),
-      shoe: makeMaterial('#343b3c'),
-      sole: makeMaterial('#f0e3cb'),
-      white: makeMaterial('#fff5e8'),
-      eye: makeMaterial('#28201d'),
-      mouth: makeMaterial('#87483e'),
-      cheek: makeMaterial('#df927b'),
-      bag: makeMaterial('#8e6547')
-    };
-
-    // Rounded silhouette and slightly oversized head make Razka read as a cartoon person.
-    this.body = new THREE.Group();
-    this.body.position.y = .035;
-    this.model.add(this.body);
-
-    // One continuous lathed torso gives a natural shoulder-to-waist silhouette.
-    const torsoProfile = [
-      new THREE.Vector2(0, 0), new THREE.Vector2(.145, .025),
-      new THREE.Vector2(.19, .10), new THREE.Vector2(.215, .26),
-      new THREE.Vector2(.255, .49), new THREE.Vector2(.238, .65),
-      new THREE.Vector2(.17, .78), new THREE.Vector2(.105, .82),
-      new THREE.Vector2(0, .82)
-    ];
-    const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoProfile, 20), mat.shirt);
-    torso.position.set(0, .73, 0);
-    torso.scale.z = .86;
-    torso.castShadow = true; torso.receiveShadow = true;
-    this.body.add(torso);
-    this.torso = torso;
-    addMesh(this.body, new THREE.SphereGeometry(.105, 14, 10), mat.skin, [0, 1.51, 0], [1, 1.05, .9]);
-
-    // Collar, placket and one pocket are painted accents, not rigid armour-like plates.
-    addMesh(this.body, new THREE.BoxGeometry(.12, .045, .025), mat.shirtTrim, [-.075, 1.48, .17], [1, 1, .8]);
-    addMesh(this.body, new THREE.BoxGeometry(.025, .31, .014), mat.shirtTrim, [0, 1.06, .197]);
-    addMesh(this.body, new THREE.BoxGeometry(.105, .105, .018), mat.shirtShade, [.126, 1.13, .185]);
-    addMesh(this.body, new THREE.BoxGeometry(.11, .018, .022), mat.shirtTrim, [.126, 1.18, .197]);
-    for (let i = 0; i < 3; i++) {
-      addMesh(this.body, new THREE.SphereGeometry(.012, 7, 6), mat.shirtTrim, [0, .94 + i * .095, .207]);
-    }
-
-    // Head is one soft volume with a separate hair cap, fringe and side locks.
-    this.head = new THREE.Group();
-    this.head.position.set(0, 1.57, .015);
-    this.body.add(this.head);
-
-    addMesh(this.head, new THREE.SphereGeometry(.218, 18, 14), mat.skin, [0, 0, 0], [1, 1.08, .94]);
-    addMesh(this.head, new THREE.SphereGeometry(.222, 16, 12), mat.hair, [0, .105, -.028], [1.04, .68, 1.0]);
-    addMesh(this.head, new THREE.SphereGeometry(.132, 14, 10), mat.hairLight, [0, .092, .153], [1.25, .39, .38]);
-
-    // Individual curved locks, but only a few shared low-poly pieces.
-    for (const side of [-1, 1]) {
-      addMesh(this.head, new THREE.SphereGeometry(.064, 10, 8), mat.hair, [side * .168, -.035, .045], [.82, 1.05, .9]);
-      addMesh(this.head, new THREE.SphereGeometry(.046, 10, 8), mat.skinLight, [side * .207, -.035, .01], [.5, .78, .62]);
-      addMesh(this.head, new THREE.SphereGeometry(.029, 10, 8), mat.white, [side * .075, .005, .194], [1, 1, .52]);
-      addMesh(this.head, new THREE.SphereGeometry(.015, 8, 6), mat.eye, [side * .075, .003, .209], [1, 1, .55]);
-      const brow = addMesh(this.head, new THREE.BoxGeometry(.075, .014, .012), mat.hair, [side * .075, .061, .193]);
-      brow.rotation.z = side * -.09;
-      addMesh(this.head, new THREE.SphereGeometry(.045, 9, 7), mat.cheek, [side * .125, -.07, .16], [1, .52, .24]);
-      addMesh(this.head, new THREE.SphereGeometry(.035, 9, 7), mat.skin, [side * .218, -.012, .012], [.6, .8, .65]);
-    }
-
-    addMesh(this.head, new THREE.SphereGeometry(.022, 8, 6), mat.skinLight, [0, -.035, .205], [.9, .8, .6]);
-    curveLine(this.head, [[-.045, -.105, .186], [0, -.12, .198], [.045, -.105, .186]], mat.mouth, .009);
-
-    // Arms have overlapping soft sleeves and forearms so the joints never look mechanical.
-    this.arms = [];
-    for (const side of [-1, 1]) {
-      const shoulder = new THREE.Group();
-      shoulder.position.set(side * .245, 1.265, 0);
-      this.body.add(shoulder);
-
-      const sleeve = capsule(.205, .09, mat.shirt, 10);
-      sleeve.position.set(0, -.075, 0);
-      sleeve.rotation.z = side * -.13;
-      shoulder.add(sleeve);
-
-      const elbow = new THREE.Group();
-      elbow.position.set(0, -.17, .008);
-      shoulder.add(elbow);
-
-      const forearm = capsule(.22, .061, mat.skin, 10);
-      forearm.position.y = -.105;
-      elbow.add(forearm);
-      addMesh(elbow, new THREE.SphereGeometry(.056, 9, 7), mat.skin, [0, -.215, .012], [1, 1, .88]);
-
-      this.arms.push({ shoulder, elbow, side });
-    }
-
-    // Rounded trousers with simple seams and separately animated legs.
-    addMesh(this.body, new THREE.SphereGeometry(1, 14, 10), mat.pantsShade, [0, .78, 0], [.205, .12, .125]);
-    this.legs = [];
-    for (const side of [-1, 1]) {
-      const hip = new THREE.Group();
-      hip.position.set(side * .112, .69, 0);
-      this.body.add(hip);
-
-      const thigh = capsule(.285, .088, mat.pants, 10);
-      thigh.position.y = -.15;
-      hip.add(thigh);
-      addMesh(hip, new THREE.SphereGeometry(.09, 10, 8), mat.pantsLight, [0, -.09, .072], [.78, 1.0, .4]);
-
-      const knee = new THREE.Group();
-      knee.position.set(0, -.29, 0);
-      hip.add(knee);
-
-      const shin = capsule(.27, .066, mat.pants, 10);
-      shin.position.y = -.14;
-      knee.add(shin);
-
-      addMesh(knee, new THREE.SphereGeometry(1, 14, 10), mat.shoe, [0, -.292, .095], [.092, .062, .17]);
-      addMesh(knee, new THREE.SphereGeometry(1, 12, 8), mat.sole, [0, -.331, .095], [.095, .018, .175]);
-      this.legs.push({ hip, knee, side });
-    }
-
-    // Soft backpack strap and side pouch add a personal silhouette.
-    const strap = addMesh(this.body, new THREE.BoxGeometry(.05, .46, .03), mat.shirtTrim, [-.17, 1.08, -.19]);
-    strap.rotation.z = -.12;
-    addMesh(this.body, new THREE.SphereGeometry(.095, 10, 8), mat.bag, [.22, .86, -.16], [.9, 1.1, .7]);
-
-    this.body.traverse(object => {
-      if (object.isMesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
-      }
-    });
-  }
-
-  update(dt, elapsed, movement = 0, running = false, airborne = false) {
+  update(dt, elapsed, movement = 0, running = false, airborne = false, cameraYaw = 0) {
     if (!this.ready) return;
-    const amount = THREE.MathUtils.clamp(movement / 4.6, 0, 1);
-    const phase = elapsed * (running ? 9.8 : 6.6);
-    const swing = Math.sin(phase) * amount * (running ? .66 : .48);
-    const idle = amount < .04;
-    const bounce = amount > .04 ? Math.abs(Math.sin(phase * 2)) * (running ? .032 : .018) : Math.sin(elapsed * 1.8) * .006;
-    const weightShift = idle ? Math.sin(elapsed * 1.15) * .018 : Math.sin(phase) * .012;
-
-    // Weight shifts, softer heel-toe rhythm and a relaxed shoulder sway.
-    this.body.position.y = .035 + bounce;
-    this.body.position.x = weightShift;
-    this.body.rotation.z = idle ? Math.sin(elapsed * .75) * .008 : -Math.sin(phase) * .026;
-    this.body.rotation.x = idle ? Math.sin(elapsed * .62) * .006 : .018;
-    this.head.rotation.y = Math.sin(elapsed * .52) * .028;
-    this.head.rotation.x = Math.sin(elapsed * 1.0) * .012 + (airborne ? -.075 : 0);
-    this.head.rotation.z = idle ? Math.sin(elapsed * .9) * .009 : -Math.sin(phase) * .014;
-
-    for (const arm of this.arms) {
-      arm.shoulder.rotation.x = airborne ? -.72 : -swing * arm.side - .035;
-      arm.shoulder.rotation.z = arm.side * (airborne ? .1 : .022);
-      arm.elbow.rotation.x = airborne ? -.42 : (running ? -.22 : -.09) + Math.max(0, swing * arm.side) * .12;
-    }
-
-    for (const leg of this.legs) {
-      const legPhase = phase + (leg.side < 0 ? Math.PI : 0);
-      leg.hip.rotation.x = airborne ? (leg.side < 0 ? -.22 : .3) : Math.sin(legPhase) * amount * (running ? .72 : .52);
-      leg.knee.rotation.x = airborne ? .5 : Math.max(0, -leg.hip.rotation.x) * .92;
-    }
+    const moving = movement > .12;
+    this.currentAnimation = airborne ? 'Jump_Sprite' : running && moving ? 'Run_Sprite' : moving ? 'Walk_Sprite' : 'Idle_Sprite';
+    this.sprite.userData.setPose(this.root.rotation.y, cameraYaw, moving, elapsed);
+    this.sprite.position.y = .99 + (airborne ? .12 : 0);
   }
 
-  setPosition(position) {
-    this.root.position.copy(position);
-  }
-
-  getPosition() {
-    return this.root.position;
-  }
-
-  setRotation(yaw) {
-    this.root.rotation.y = yaw;
-  }
+  setPosition(position) { this.root.position.copy(position); }
+  getPosition() { return this.root.position; }
+  setRotation(yaw) { this.root.rotation.y = yaw; }
 }
