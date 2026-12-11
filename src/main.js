@@ -113,6 +113,7 @@ let currentInteraction = null;
 
 function formatRupiah(value) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value); }
 function updateLighting() {
+  window.__plBootStage = 'updateLighting:start';
   const hour = state.minutes / 60;
   const daylight = THREE.MathUtils.clamp(Math.sin(((hour - 6) / 12) * Math.PI) * 1.35, 0, 1);
   const nightSky = new THREE.Color('#102c43');
@@ -127,6 +128,7 @@ function updateLighting() {
   sun.position.set(-28 + Math.cos(hour * Math.PI / 12) * 20, 10 + daylight * 40, -18 + Math.sin(hour * Math.PI / 12) * 22);
 }
 function updateHUD() {
+  window.__plBootStage = 'updateHUD:updateLighting';
   updateLighting();
   ui.money.textContent = formatRupiah(state.money);
   if (ui.stock) ui.stock.textContent = `${state.stock} porsi`; // Optional: the compact mobile HUD keeps stock inside the inventory panel.
@@ -139,18 +141,21 @@ function updateHUD() {
   const hh = Math.floor(state.minutes / 60) % 24, mm = Math.floor(state.minutes % 60);
   ui.clock.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   ui.day.textContent = String(state.day);
+  window.__plBootStage = 'updateHUD:getLocationName';
   const placeName = world.getLocationName(player.root.position.x, player.root.position.z);
   ui.location.textContent = placeName;
   if (ui.locationPill) ui.locationPill.textContent = placeName;
   drawMiniMap();
 }
 function drawMiniMap() {
+  window.__plBootStage = 'drawMiniMap:canvas';
   const canvas = ui.miniMap;
   if (!canvas) return;
   const ctx = canvas.getContext('2d'); if (!ctx) return;
   const size = canvas.width, center = size / 2, p = player.root.position;
   ctx.clearRect(0, 0, size, size);
   ctx.save(); ctx.beginPath(); ctx.arc(center, center, center - 3, 0, Math.PI * 2); ctx.clip();
+  window.__plBootStage = 'drawMiniMap:gradient';
   const bg = ctx.createLinearGradient(0, 0, size, size);
   bg.addColorStop(0, '#8fb96e'); bg.addColorStop(1, '#47734a');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size);
@@ -478,10 +483,12 @@ function updatePlayer(dt) {
 }
 
 function updateCamera(dt) {
+  window.__plBootStage = 'updateCamera';
   const p = player.root.position;
   cameraTarget.set(p.x, p.y + .82, p.z);
   const horizontal = Math.cos(cameraPitch) * cameraDistance;
   desiredCamera.set(p.x - Math.sin(cameraYaw) * horizontal, p.y + .82 + Math.sin(cameraPitch) * cameraDistance, p.z - Math.cos(cameraYaw) * horizontal);
+  window.__plBootStage = 'updateCamera:resolveCamera';
   const safeCamera = world.resolveCamera ? world.resolveCamera(cameraTarget, desiredCamera) : desiredCamera;
   camera.position.lerp(safeCamera, 1 - Math.exp(-8.5 * dt));
   camera.lookAt(cameraTarget);
@@ -527,6 +534,7 @@ function animate() {
     updateCamera(dt * .35);
   }
   frameCount++;
+  window.__plBootStage = 'renderer.render';
   renderer.render(scene, camera);
 }
 
@@ -545,10 +553,15 @@ function initialize() {
   try {
     // Do not block the first frame on IndexedDB/localStorage.
     // Some mobile browsers can leave an IndexedDB open request pending.
+    window.__plBootStage = 'initialize:disableContinue';
     if (ui.continue) ui.continue.disabled = true;
+    window.__plBootStage = 'initialize:updateHUD';
     updateHUD();
+    window.__plBootStage = 'initialize:drawMiniMap';
     drawMiniMap();
+    window.__plBootStage = 'initialize:setHudVisible';
     setHudVisible(false);
+    window.__plBootStage = 'initialize:animate';
     animate();
 
     // The renderer and first animation frame are now running.
@@ -563,8 +576,15 @@ function initialize() {
       if (ui.continue) ui.continue.disabled = true;
     });
   } catch (error) {
-    console.error('Inisialisasi Palabuhanratu Life gagal:', error);
-    showError(`Game gagal dimulai: ${error?.message || String(error)}`);
+    console.error('Inisialisasi Palabuhanratu Life gagal:', error, error?.stack);
+    const detail = error?.stack || error?.message || String(error);
+    if (ui.error) {
+      ui.error.style.whiteSpace = 'pre-wrap';
+      ui.error.style.maxHeight = '38vh';
+      ui.error.style.overflow = 'auto';
+      ui.error.style.zIndex = '100';
+    }
+    showError(`Tahap: ${window.__plBootStage || 'tidak diketahui'}\n${detail}`);
     ui.loading?.classList.add('loading-done');
     setTimeout(() => ui.loading?.remove(), 450);
   }
