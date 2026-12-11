@@ -291,14 +291,21 @@ async function loadGameData(record) {
   state.day = Number(d.day ?? 1); state.minutes = Number(d.minutes ?? 480);
   const p = d.player || { x: -12, y: 0, z: -7.4, yaw: 0 };
   player.setPosition(new THREE.Vector3(p.x ?? -12, p.y ?? 0, p.z ?? -7.4)); player.setRotation(p.yaw ?? 0);
-  if (d.camera) { cameraYaw = d.camera.yaw ?? 0; cameraPitch = d.camera.pitch ?? .22; cameraDistance = d.camera.distance ?? 7.2; }
+  if (d.camera) {
+    cameraYaw = d.camera.yaw ?? 0;
+    // Upgrade old saves that stored the shallow third-person camera to the new high-angle view.
+    const savedPitch = Number(d.camera.pitch);
+    const savedDistance = Number(d.camera.distance);
+    cameraPitch = Number.isFinite(savedPitch) ? (savedPitch < .55 ? .82 : THREE.MathUtils.clamp(savedPitch, .62, 1.05)) : .82;
+    cameraDistance = Number.isFinite(savedDistance) ? (savedDistance < 9 ? 11.8 : THREE.MathUtils.clamp(savedDistance, 9, 15)) : 11.8;
+  }
   updateHUD();
   beginPlay();
   toast('Save berhasil dimuat. Selamat bermain kembali!');
 }
 async function updateContinueState() {
   try { ui.continue.disabled = !(await saveManager.hasSave('autosave')); }
-  catch { ui.continue.disabled = !localStorage.getItem('palabuhanratu-save-autosave'); }
+  catch { try { ui.continue.disabled = !localStorage.getItem('palabuhanratu-save-autosave'); } catch { ui.continue.disabled = false; } }
 }
 function beginPlay() {
   state.active = true; state.paused = false; state.dialogOpen = false;
