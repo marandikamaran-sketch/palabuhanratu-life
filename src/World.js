@@ -730,7 +730,10 @@ export function buildWorld(scene) {
   }
   for (let x = -118; x <= 118; x += 7.2) {
     if (x % 3 !== 0) box(world, [2.7, .025, .10], M.yellow, [x, .075, -7.05]);
-    if (x % 2 === 0) box(world, [.12, .38, .12], M.wallGrey, [x, .25, 2.25]);
+    if (x % 2 === 0) {
+      box(world, [.12, .38, .12], M.wallGrey, [x, .25, 2.25]);
+      addCircleCollider(x, 2.25, .11, 'Patok tepi jalan');
+    }
   }
   // Curved hillside access and small alley pavements.
   for (const x of [-90, -35, 21, 96]) {
@@ -759,6 +762,8 @@ export function buildWorld(scene) {
   addCircleCollider(-28.45, 13.15, .16, 'Tiang gawang barat');
   addCircleCollider(4.45, 6.85, .16, 'Tiang gawang timur');
   addCircleCollider(4.45, 13.15, .16, 'Tiang gawang timur');
+  addCollider(-27.93, 10, .16, 6.1, 'Jaring gawang barat');
+  addCollider(3.93, 10, .16, 6.1, 'Jaring gawang timur');
   addCircleCollider(-8.3, 8.3, .25, 'Bola lapangan');
   const houses = [
     [-43, -23, { wall: M.wallBlue, ac: true, sign: 'RUMAH WARGA', width: 7.2 }],
