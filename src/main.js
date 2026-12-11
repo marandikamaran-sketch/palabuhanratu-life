@@ -129,7 +129,7 @@ function updateLighting() {
 function updateHUD() {
   updateLighting();
   ui.money.textContent = formatRupiah(state.money);
-  ui.stock.textContent = `${state.stock} porsi`;
+  if (ui.stock) ui.stock.textContent = `${state.stock} porsi`; // Optional: the compact mobile HUD keeps stock inside the inventory panel.
   ui.missionCount.textContent = `Terjual ${state.sold} / 5 porsi`;
   ui.missionBar.style.width = `${Math.min(100, state.sold / 5 * 100)}%`;
   if (state.sold >= 5) {
