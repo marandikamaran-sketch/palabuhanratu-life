@@ -142,3 +142,7 @@
   #game-frame .mission-card p{display:none}
   #game-frame .mission-card>b{font-size:7px}
 }
+
+/* Top-right game indicators stay clear of the upper-left minimap. */
+#game-frame .top-brand,#game-frame .brand-icon.small,#game-frame .location-pill{display:none}
+#game-frame .money-pill{margin-left:auto}
