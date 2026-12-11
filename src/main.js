@@ -541,18 +541,32 @@ if (typeof ResizeObserver !== 'undefined' && ui.frame) {
   const frameObserver = new ResizeObserver(resizeGameViewport); frameObserver.observe(ui.frame);
 }
 
-async function initialize() {
+function initialize() {
   try {
-    await updateContinueState();
+    // Do not block the first frame on IndexedDB/localStorage.
+    // Some mobile browsers can leave an IndexedDB open request pending.
+    if (ui.continue) ui.continue.disabled = true;
     updateHUD();
-    drawMiniMap(); setHudVisible(false); animate();
+    drawMiniMap();
+    setHudVisible(false);
+    animate();
+
+    // The renderer and first animation frame are now running.
     window.__plGameStarted = true;
     if (window.__plBootWatchdog) clearTimeout(window.__plBootWatchdog);
-    ui.loading.classList.add('loading-done'); setTimeout(() => ui.loading.remove(), 450);
+    ui.loading?.classList.add('loading-done');
+    setTimeout(() => ui.loading?.remove(), 450);
+
+    // Save availability is a secondary menu detail; check it in the background.
+    updateContinueState().catch(error => {
+      console.warn('Pemeriksaan save dilewati:', error);
+      if (ui.continue) ui.continue.disabled = true;
+    });
   } catch (error) {
     console.error('Inisialisasi Palabuhanratu Life gagal:', error);
     showError(`Game gagal dimulai: ${error?.message || String(error)}`);
-    ui.loading?.classList.add('loading-done'); setTimeout(() => ui.loading?.remove(), 450);
+    ui.loading?.classList.add('loading-done');
+    setTimeout(() => ui.loading?.remove(), 450);
   }
 }
 initialize();
