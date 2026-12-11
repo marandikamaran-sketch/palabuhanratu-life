@@ -146,3 +146,29 @@
 /* Top-right game indicators stay clear of the upper-left minimap. */
 #game-frame .top-brand,#game-frame .brand-icon.small,#game-frame .location-pill{display:none}
 #game-frame .money-pill{margin-left:auto}
+
+/* 2.5D movement controls: hold to sprint; swipe open screen space to orbit camera. */
+#game-frame .run-button{
+  position:absolute;left:110px;bottom:25px;z-index:9;
+  min-width:48px;height:29px;padding:0 9px;
+  border:1px solid rgba(255,255,255,.55);border-radius:15px;
+  background:rgba(227,174,75,.82);color:#263e3a;
+  font:900 8px Manrope,sans-serif;letter-spacing:.6px;
+  box-shadow:0 2px 8px rgba(0,0,0,.22);
+  pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none
+}
+#game-frame .run-button:active{transform:scale(.94);background:#f1c66e}
+#game-frame .camera-swipe-hint{
+  position:absolute;right:16px;top:53%;z-index:7;
+  color:rgba(255,255,255,.65);font:700 6px Manrope,sans-serif;
+  letter-spacing:.7px;text-shadow:0 1px 4px rgba(0,0,0,.55);
+  pointer-events:none;opacity:.55
+}
+@media (orientation:portrait){
+  #game-frame .run-button{left:101px;bottom:22px;min-width:42px;height:25px;font-size:7px}
+  #game-frame .camera-swipe-hint{right:8px;top:52%;font-size:5px;max-width:74px;text-align:right}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #game-frame .run-button{left:100px;bottom:18px}
+  #game-frame .camera-swipe-hint{right:12px;top:48%}
+}
