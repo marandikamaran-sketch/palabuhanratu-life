@@ -4,14 +4,42 @@ const CURRENT_VERSION = 1;
 
 function openDB() {
   return new Promise((resolve, reject) => {
-    if (!('indexedDB' in window)) return reject(new Error('IndexedDB tidak tersedia'));
-    const request = indexedDB.open(DB_NAME, 1);
+    if (typeof window === 'undefined' || !('indexedDB' in window) || !window.indexedDB) {
+      reject(new Error('IndexedDB tidak tersedia'));
+      return;
+    }
+
+    let settled = false;
+    const timeout = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('IndexedDB terlalu lama merespons; gunakan penyimpanan cadangan.'));
+    }, 2500);
+
+    const request = window.indexedDB.open(DB_NAME, CURRENT_VERSION);
+    const fail = error => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      reject(error || new Error('Gagal membuka database save'));
+    };
+
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'slot' });
     };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('Gagal membuka database save'));
+    request.onsuccess = () => {
+      // If the timeout already selected the fallback, close a late database handle.
+      if (settled) {
+        request.result.close();
+        return;
+      }
+      settled = true;
+      window.clearTimeout(timeout);
+      resolve(request.result);
+    };
+    request.onerror = () => fail(request.error);
+    request.onblocked = () => console.warn('Pembukaan database save tertahan tab lain; menunggu batas waktu.');
   });
 }
 
@@ -45,8 +73,13 @@ export class SaveManager {
       });
       if (record) return this.migrate(record);
     } catch (error) { console.warn('Membaca IndexedDB gagal:', error); }
-    const fallback = localStorage.getItem(`palabuhanratu-save-${slot}`);
-    return fallback ? this.migrate(JSON.parse(fallback)) : null;
+    try {
+      const fallback = window.localStorage?.getItem(`palabuhanratu-save-${slot}`);
+      return fallback ? this.migrate(JSON.parse(fallback)) : null;
+    } catch (storageError) {
+      console.warn('Penyimpanan cadangan tidak tersedia:', storageError);
+      return null;
+    }
   }
 
   async hasSave(slot = 'autosave') { return !!(await this.load(slot)); }
