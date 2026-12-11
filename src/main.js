@@ -43,8 +43,8 @@ const sun = new THREE.DirectionalLight(0xffe6ba, 2.15);
 sun.position.set(-38, 72, -46); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 240; sun.shadow.camera.left = -120; sun.shadow.camera.right = 120; sun.shadow.camera.top = 120; sun.shadow.camera.bottom = -120;
 sun.shadow.radius = 4; sun.shadow.bias = -0.00012; sun.shadow.normalBias = .035; scene.add(sun);
-const fill = new THREE.DirectionalLight(0x8ed2eb, .85); fill.position.set(42, 22, 68); scene.add(fill);
-const skyFill = new THREE.DirectionalLight(0xffe9ce, .28); skyFill.position.set(-80, 35, -25); scene.add(skyFill);
+const fill = new THREE.DirectionalLight(0x9ed8ca, .72); fill.position.set(42, 22, 68); scene.add(fill);
+const skyFill = new THREE.DirectionalLight(0xffefdc, .38); skyFill.position.set(-80, 35, -25); scene.add(skyFill);
 
 const qualityControl = document.getElementById('graphics-quality');
 function applyGraphicsQuality(level = 'medium', notify = false) {
@@ -114,8 +114,8 @@ function updateLighting() {
   const hour = state.minutes / 60;
   const daylight = THREE.MathUtils.clamp(Math.sin(((hour - 6) / 12) * Math.PI) * 1.35, 0, 1);
   const nightSky = new THREE.Color('#102c43');
-  const daySky = new THREE.Color('#b8d8e2');
-  const sunsetSky = new THREE.Color('#d58d67');
+  const daySky = new THREE.Color('#c7dfd1');
+  const sunsetSky = new THREE.Color('#e2a27e');
   const sunset = THREE.MathUtils.clamp(1 - Math.abs(hour - 18) / 1.8, 0, 1);
   const sky = nightSky.lerp(daySky, daylight).lerp(sunsetSky, sunset * .62);
   scene.background.copy(sky); scene.fog.color.copy(sky);
