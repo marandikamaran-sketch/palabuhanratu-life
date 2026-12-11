@@ -544,7 +544,7 @@ function updatePlayer(dt) {
     if (p.y <= 0) { verticalVelocity = 0; grounded = true; }
   }
 
-  player.update(dt, elapsed, actualSpeed, input.run && actualSpeed > .55, !grounded);
+  player.update(dt, elapsed, actualSpeed, input.run && actualSpeed > .55, !grounded, cameraYaw);
 }
 
 function updateCamera(dt) {
@@ -552,12 +552,28 @@ function updateCamera(dt) {
   const p = player.root.position;
   cameraTarget.set(p.x, p.y + .82, p.z);
   const horizontal = Math.cos(cameraPitch) * cameraDistance;
-  desiredCamera.set(p.x - Math.sin(cameraYaw) * horizontal, p.y + .82 + Math.sin(cameraPitch) * cameraDistance, p.z - Math.cos(cameraYaw) * horizontal);
   const desiredZoom = 10.5 / cameraDistance;
   if (Math.abs(camera.zoom - desiredZoom) > .001) { camera.zoom = desiredZoom; camera.updateProjectionMatrix(); }
-  window.__plBootStage = 'updateCamera:resolveCamera';
-  const safeCamera = world.resolveCamera ? world.resolveCamera(cameraTarget, desiredCamera) : desiredCamera;
-  camera.position.lerp(safeCamera, 1 - Math.exp(-8.5 * dt));
+
+  // Test a few shoulder-camera offsets; choose the clearest path when a tree or NPC
+  // would otherwise sit directly between the camera and Razka.
+  const cameraAngles = [cameraYaw, cameraYaw + .72, cameraYaw - .72, cameraYaw + 1.18, cameraYaw - 1.18];
+  let safeCamera = null;
+  let bestDistance = -1;
+  for (const angle of cameraAngles) {
+    const candidate = new THREE.Vector3(
+      p.x - Math.sin(angle) * horizontal,
+      p.y + .82 + Math.sin(cameraPitch) * cameraDistance,
+      p.z - Math.cos(angle) * horizontal
+    );
+    const resolved = world.resolveCamera ? world.resolveCamera(cameraTarget, candidate) : candidate;
+    const clearDistance = resolved.distanceTo(cameraTarget);
+    if (clearDistance > bestDistance) {
+      bestDistance = clearDistance;
+      safeCamera = resolved;
+    }
+  }
+  camera.position.lerp(safeCamera || desiredCamera, 1 - Math.exp(-7.5 * dt));
   camera.lookAt(cameraTarget);
 }
 
@@ -591,7 +607,7 @@ function animate() {
     elapsed += dt;
     updatePlayer(dt);
     updateCamera(dt);
-    npcManager.update(dt, elapsed, player.root.position);
+    npcManager.update(dt, elapsed, player.root.position, cameraYaw);
     updateInteraction();
     updateTime(dt);
     waveTimer += dt;
