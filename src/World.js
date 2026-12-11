@@ -7,6 +7,16 @@ import * as THREE from 'three';
 // -----------------------------------------------------------------------------
 
 const TAU = Math.PI * 2;
+// Shared four-step toon ramp for soft illustrated lighting on all world props.
+const toonRamp = (() => {
+  const data = new Uint8Array([94, 148, 205, 255]);
+  const texture = new THREE.DataTexture(data, 4, 1, THREE.RedFormat);
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
+})();
 const seeded = (seed = 1) => {
   let s = seed >>> 0;
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
@@ -27,7 +37,8 @@ function canvasTexture(kind, size = 512, seed = 41) {
   };
   const colors = palettes[kind] || palettes.concrete;
   c.fillStyle = colors[0]; c.fillRect(0, 0, size, size);
-  for (let i = 0; i < 18000; i++) {
+  const grainCount = kind === 'grass' ? 2600 : kind === 'sand' ? 5200 : 3400;
+  for (let i = 0; i < grainCount; i++) {
     const x = rnd() * size, y = rnd() * size;
     const r = kind === 'sand' ? .4 + rnd() * 1.8 : .35 + rnd() * 1.2;
     c.globalAlpha = .08 + rnd() * .18; c.fillStyle = colors[Math.floor(rnd() * colors.length)];
@@ -77,7 +88,7 @@ function canvasTexture(kind, size = 512, seed = 41) {
     }
   }
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8; return tex;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 4; return tex;
 }
 
 const TEX = {
@@ -85,7 +96,10 @@ const TEX = {
   grass: canvasTexture('grass', 512, 13), concrete: canvasTexture('concrete', 512, 14),
   wood: canvasTexture('wood', 512, 15), roof: canvasTexture('roof', 512, 16)
 };
-const material = (color, roughness = .82, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
+const material = (color, roughness = .82, extra = {}) => {
+  const { bumpMap, bumpScale, roughness: ignoredRoughness, metalness, ...toonProps } = extra;
+  return new THREE.MeshToonMaterial({ color, ...toonProps, gradientMap: toonRamp });
+};
 const M = {
   grass: material('#ffffff', 1, { map: TEX.grass }), grassTrim: material('#557448', 1, { map: TEX.grass }),
   sand: material('#ffffff', .96, { map: TEX.sand, bumpMap: TEX.sand, bumpScale: .055 }),
@@ -96,13 +110,13 @@ const M = {
   woodDark: material('#513a29', .94), bamboo: material('#b59663', .94), roofEdge: material('#56392c', .96),
   wallCream: material('#d7cbb4', .9), wallWhite: material('#e9e3d5', .91), wallBlue: material('#b8d0d0', .88),
   wallGreen: material('#b2bf9a', .9), wallPeach: material('#d7b39a', .9), wallGrey: material('#9d9c91', .9),
-  window: new THREE.MeshPhysicalMaterial({ color: '#7ba8b4', roughness: .12, metalness: .08, transmission: .18, transparent: true, opacity: .88 }),
+  window: new THREE.MeshToonMaterial({ color: '#8bbbc2', gradientMap: toonRamp, transparent: true, opacity: .9 }),
   glassDark: material('#283a40', .22, { metalness: .12 }), white: material('#f4f0e5', .8), black: material('#20292a', .65),
   yellow: material('#e0ba4c', .72), blue: material('#1e70a0', .68), red: material('#ad5144', .72),
   leaf: material('#315b36', .92), leafBright: material('#527e42', .92), leafLight: material('#779451', .92),
   rock: material('#66645c', .98), foam: material('#edf2ec', .5),
-  water: new THREE.MeshPhysicalMaterial({ color: '#126a84', roughness: .18, metalness: .08, clearcoat: .9, clearcoatRoughness: .12, transparent: true, opacity: .96, side: THREE.DoubleSide }),
-  waterShallow: new THREE.MeshPhysicalMaterial({ color: '#2e9caa', roughness: .25, metalness: .02, transparent: true, opacity: .78, side: THREE.DoubleSide }),
+  water: new THREE.MeshToonMaterial({ color: '#2b8392', gradientMap: toonRamp, transparent: true, opacity: .96, side: THREE.DoubleSide }),
+  waterShallow: new THREE.MeshToonMaterial({ color: '#74b6ad', gradientMap: toonRamp, transparent: true, opacity: .82, side: THREE.DoubleSide }),
   cloth: material('#e9e1ce', .95), coconut: material('#60432d', .92)
 };
 
@@ -130,7 +144,7 @@ function addPitchedRoof(group, width, depth, baseY, ridgeY, tone = M.roof) {
   const v = [-w, baseY, -d, 0, ridgeY, -d, 0, ridgeY, d, -w, baseY, d,
     0, ridgeY, -d, w, baseY, -d, w, baseY, d, 0, ridgeY, d];
   geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); geo.computeVertexNormals();
-  addMesh(group, geo, new THREE.MeshStandardMaterial({ color: '#ffffff', map: TEX.roof, roughness: .95, side: THREE.DoubleSide }), [0, 0, 0]);
+  addMesh(group, geo, new THREE.MeshToonMaterial({ color: '#ffffff', map: TEX.roof, gradientMap: toonRamp, side: THREE.DoubleSide }), [0, 0, 0]);
   // Overhanging fascia and ridge cap.
   box(group, [width + .6, .15, .18], M.roofEdge, [0, baseY - .02, d + .06]);
   box(group, [width + .6, .15, .18], M.roofEdge, [0, baseY - .02, -d - .06]);
