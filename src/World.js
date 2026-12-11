@@ -892,7 +892,11 @@ export function buildWorld(scene) {
     { type: 'market', label: 'Pasar Pesisir', position: new THREE.Vector3(-89, 0, -4), radius: 4.0 }
   ];
 
-  const cameraBlockers = colliders.map(c => ({ min: new THREE.Vector3(c.x - c.halfW, 0, c.z - c.halfD), max: new THREE.Vector3(c.x + c.halfW, 8, c.z + c.halfD) }));
+  const cameraBlockers = colliders.map(c => {
+    const halfW = c.type === 'circle' ? c.radius : c.halfW;
+    const halfD = c.type === 'circle' ? c.radius : c.halfD;
+    return { min: new THREE.Vector3(c.x - halfW, 0, c.z - halfD), max: new THREE.Vector3(c.x + halfW, 8, c.z + halfD) };
+  });
   function updateWaves(time) {
     const attr = ocean.geometry.attributes.position, base = ocean.userData.waveBase;
     for (let i = 0; i < attr.count; i++) {
