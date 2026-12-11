@@ -141,7 +141,7 @@ export class PlayerCharacter {
     this.legs = [];
     for (const side of [-1, 1]) {
       const hip = new THREE.Group();
-      hip.position.set(side * .112, .755, 0);
+      hip.position.set(side * .112, .675, 0);
       this.body.add(hip);
 
       const thigh = capsule(.27, .084, mat.pants, 8);
