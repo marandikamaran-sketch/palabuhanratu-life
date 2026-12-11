@@ -24,8 +24,19 @@ function getGameViewport() {
   return { width: Math.max(1, rect.width || window.innerWidth), height: Math.max(1, rect.height || window.innerHeight) };
 }
 const initialViewport = getGameViewport();
-const camera = new THREE.PerspectiveCamera(42, initialViewport.width / initialViewport.height, .1, 520);
-camera.position.set(-12, 9.2, -16.0); camera.lookAt(-12, .9, -7.4);
+const CAMERA_VIEW_HEIGHT = 12.5;
+const initialAspect = initialViewport.width / initialViewport.height;
+// Orthographic camera creates a stable 2.5D/isometric composition with no perspective distortion.
+const camera = new THREE.OrthographicCamera(
+  -CAMERA_VIEW_HEIGHT * initialAspect / 2,
+  CAMERA_VIEW_HEIGHT * initialAspect / 2,
+  CAMERA_VIEW_HEIGHT / 2,
+  -CAMERA_VIEW_HEIGHT / 2,
+  .1,
+  520
+);
+camera.position.set(-12, 6.55, -16.2);
+camera.lookAt(-12, .82, -7.4);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.12));
 renderer.setSize(initialViewport.width, initialViewport.height);
@@ -73,7 +84,7 @@ qualityControl?.addEventListener('change', () => applyGraphicsQuality(qualityCon
 const world = buildWorld(scene);
 // Razka is generated locally from native Three.js geometry; no character download is needed.
 const player = new PlayerCharacter(scene);
-const npcManager = createNPCManager(scene);
+const npcManager = createNPCManager(scene, world);
 const saveManager = new SaveManager();
 
 const state = {
@@ -83,8 +94,11 @@ const state = {
 };
 
 let cameraYaw = 0;
-let cameraPitch = .78;
-let cameraDistance = 10.8;
+let cameraPitch = .58;
+let cameraDistance = 10.5;
+let touchRun = false;
+let playerVelocityX = 0;
+let playerVelocityZ = 0;
 const touchMove = { x: 0, y: 0 };
 let activeStickPointer = null;
 let verticalVelocity = 0;
@@ -298,8 +312,8 @@ async function loadGameData(record) {
     // Upgrade old saves that stored the shallow third-person camera to the new high-angle view.
     const savedPitch = Number(d.camera.pitch);
     const savedDistance = Number(d.camera.distance);
-    cameraPitch = Number.isFinite(savedPitch) ? (savedPitch < .55 ? .78 : THREE.MathUtils.clamp(savedPitch, .62, .98)) : .78;
-    cameraDistance = Number.isFinite(savedDistance) ? (savedDistance < 9 ? 10.8 : THREE.MathUtils.clamp(savedDistance, 9, 13.5)) : 10.8;
+    cameraPitch = Number.isFinite(savedPitch) ? (savedPitch > .72 ? .58 : THREE.MathUtils.clamp(savedPitch, .46, .74)) : .58;
+    cameraDistance = Number.isFinite(savedDistance) ? (savedDistance < 9 ? 10.5 : THREE.MathUtils.clamp(savedDistance, 8.5, 13)) : 10.5;
   }
   updateHUD();
   beginPlay();
@@ -326,7 +340,7 @@ $('new-game').addEventListener('click', () => {
     state.money = 25000; state.stock = 5; state.sold = 0; state.day = 1; state.minutes = 480;
     player.setPosition(new THREE.Vector3(-12, 0, -7.4));
     player.setRotation(0);
-    cameraYaw = 0; cameraPitch = .78; cameraDistance = 10.8;
+    cameraYaw = 0; cameraPitch = .58; cameraDistance = 10.5;
 
     window.__plBootStage = 'new-game:update-hud';
     updateHUD();
@@ -381,7 +395,7 @@ window.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
-window.addEventListener('blur', () => { keys.clear(); mouseDown = false; touchMove.x = 0; touchMove.y = 0; previousPadButtons.clear(); });
+window.addEventListener('blur', () => { keys.clear(); mouseDown = false; touchMove.x = 0; touchMove.y = 0; touchRun = false; previousPadButtons.clear(); });
 const moveStick = $('move-stick');
 const moveKnob = $('move-knob');
 if (moveStick && moveKnob) {
@@ -409,6 +423,16 @@ if (moveStick && moveKnob) {
   moveStick.addEventListener('pointercancel', releaseStick);
   moveStick.addEventListener('lostpointercapture', releaseStick);
 }
+const runButton = $('action-run');
+if (runButton) {
+  const startRun = event => { event.preventDefault(); if (state.active && !state.paused) touchRun = true; };
+  const stopRun = () => { touchRun = false; };
+  runButton.addEventListener('pointerdown', startRun);
+  runButton.addEventListener('pointerup', stopRun);
+  runButton.addEventListener('pointercancel', stopRun);
+  runButton.addEventListener('lostpointercapture', stopRun);
+  runButton.addEventListener('contextmenu', event => event.preventDefault());
+}
 renderer.domElement.addEventListener('pointerdown', event => {
   if (event.button !== 0 && event.button !== 2) return;
   mouseDown = true; previousMouse.x = event.clientX; previousMouse.y = event.clientY;
@@ -420,10 +444,12 @@ renderer.domElement.addEventListener('pointermove', event => {
   if (!mouseDown || !state.active || state.paused || state.dialogOpen) return;
   const dx = event.clientX - previousMouse.x, dy = event.clientY - previousMouse.y;
   previousMouse.x = event.clientX; previousMouse.y = event.clientY;
-  cameraYaw -= dx * .0045; cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * .0035, .58, .98);
+  const sensitivity = event.pointerType === 'touch' ? .007 : .0058;
+  cameraYaw -= dx * sensitivity;
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * sensitivity * .72, .44, .76);
 });
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-renderer.domElement.addEventListener('wheel', event => { cameraDistance = THREE.MathUtils.clamp(cameraDistance + Math.sign(event.deltaY) * .55, 4.2, 12); }, { passive: true });
+renderer.domElement.addEventListener('wheel', event => { cameraDistance = THREE.MathUtils.clamp(cameraDistance + Math.sign(event.deltaY) * .5, 8.5, 13); }, { passive: true });
 
 const previousPadButtons = new Map();
 function buttonPressedEdge(pad, index) {
@@ -466,33 +492,59 @@ function getMoveInput() {
   x += pad.x + touchMove.x; y -= pad.y; y += touchMove.y;
   const length = Math.hypot(x, y);
   if (length > 1) { x /= length; y /= length; }
-  return { x, y, lookX: pad.lookX, lookY: pad.lookY, run: keys.has('ShiftLeft') || keys.has('ShiftRight') || pad.run };
+  return { x, y, lookX: pad.lookX, lookY: pad.lookY, run: touchRun || keys.has('ShiftLeft') || keys.has('ShiftRight') || pad.run };
 }
 
 function updatePlayer(dt) {
   const input = getMoveInput();
-  cameraYaw -= input.lookX * dt * 2.6;
-  cameraPitch = THREE.MathUtils.clamp(cameraPitch + input.lookY * dt * 1.9, .58, 1.02);
+  cameraYaw -= input.lookX * dt * 2.2;
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch + input.lookY * dt * 1.5, .44, .76);
+
   forward.set(Math.sin(cameraYaw), 0, Math.cos(cameraYaw)).normalize();
   right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw)).normalize();
   moveDirection.set(0, 0, 0).addScaledVector(forward, input.y).addScaledVector(right, input.x);
-  const moving = moveDirection.lengthSq() > .001;
-  if (moving) moveDirection.normalize();
-  const speed = input.run ? 5.8 : 3.15;
-  const actualSpeed = moving ? speed * Math.min(1, Math.hypot(input.x, input.y)) : 0;
-  const nextX = player.root.position.x + moveDirection.x * actualSpeed * dt;
-  const nextZ = player.root.position.z + moveDirection.z * actualSpeed * dt;
-  if (world.isWalkable(nextX, player.root.position.z)) player.root.position.x = nextX;
-  if (world.isWalkable(player.root.position.x, nextZ)) player.root.position.z = nextZ;
-  if (moving) player.setRotation(Math.atan2(moveDirection.x, moveDirection.z));
+  const hasInput = moveDirection.lengthSq() > .001;
+  if (hasInput) moveDirection.normalize();
 
-  if (jumpQueued && grounded) { verticalVelocity = 5.2; grounded = false; }
+  // Acceleration and braking stop the character from snapping to full speed.
+  const targetSpeed = input.run ? 4.65 : 2.85;
+  const targetVX = hasInput ? moveDirection.x * targetSpeed : 0;
+  const targetVZ = hasInput ? moveDirection.z * targetSpeed : 0;
+  const response = 1 - Math.exp(-(hasInput ? 10.5 : 15.5) * dt);
+  playerVelocityX = THREE.MathUtils.lerp(playerVelocityX, targetVX, response);
+  playerVelocityZ = THREE.MathUtils.lerp(playerVelocityZ, targetVZ, response);
+
+  const blockers = npcManager.getCollisionBodies();
+  const p = player.root.position;
+  const radius = .43;
+  const nextX = p.x + playerVelocityX * dt;
+  const nextZ = p.z + playerVelocityZ * dt;
+
+  // Axis-separated swept steps let Razka slide along a wall instead of getting stuck.
+  if (world.isWalkable(nextX, p.z, radius, blockers)) p.x = nextX;
+  else playerVelocityX = 0;
+  if (world.isWalkable(p.x, nextZ, radius, blockers)) p.z = nextZ;
+  else playerVelocityZ = 0;
+
+  const actualSpeed = Math.hypot(playerVelocityX, playerVelocityZ);
+  if (actualSpeed > .12) {
+    const targetYaw = Math.atan2(playerVelocityX, playerVelocityZ);
+    const angleDelta = Math.atan2(
+      Math.sin(targetYaw - player.root.rotation.y),
+      Math.cos(targetYaw - player.root.rotation.y)
+    );
+    player.root.rotation.y += angleDelta * (1 - Math.exp(-10.5 * dt));
+  }
+
+  if (jumpQueued && grounded) { verticalVelocity = 5.0; grounded = false; }
   jumpQueued = false;
   if (!grounded) {
-    verticalVelocity -= 13.5 * dt; player.root.position.y += verticalVelocity * dt;
-    if (player.root.position.y <= 0) { player.root.position.y = 0; verticalVelocity = 0; grounded = true; }
+    verticalVelocity -= 13.2 * dt;
+    p.y = Math.max(0, p.y + verticalVelocity * dt);
+    if (p.y <= 0) { verticalVelocity = 0; grounded = true; }
   }
-  player.update(dt, elapsed, actualSpeed, input.run && moving, !grounded);
+
+  player.update(dt, elapsed, actualSpeed, input.run && actualSpeed > .55, !grounded);
 }
 
 function updateCamera(dt) {
@@ -501,6 +553,8 @@ function updateCamera(dt) {
   cameraTarget.set(p.x, p.y + .82, p.z);
   const horizontal = Math.cos(cameraPitch) * cameraDistance;
   desiredCamera.set(p.x - Math.sin(cameraYaw) * horizontal, p.y + .82 + Math.sin(cameraPitch) * cameraDistance, p.z - Math.cos(cameraYaw) * horizontal);
+  const desiredZoom = 10.5 / cameraDistance;
+  if (Math.abs(camera.zoom - desiredZoom) > .001) { camera.zoom = desiredZoom; camera.updateProjectionMatrix(); }
   window.__plBootStage = 'updateCamera:resolveCamera';
   const safeCamera = world.resolveCamera ? world.resolveCamera(cameraTarget, desiredCamera) : desiredCamera;
   camera.position.lerp(safeCamera, 1 - Math.exp(-8.5 * dt));
@@ -552,7 +606,13 @@ function animate() {
 }
 
 function resizeGameViewport() {
-  const viewport = getGameViewport(); camera.aspect = viewport.width / viewport.height; camera.updateProjectionMatrix();
+  const viewport = getGameViewport();
+  const aspect = viewport.width / viewport.height;
+  camera.left = -CAMERA_VIEW_HEIGHT * aspect / 2;
+  camera.right = CAMERA_VIEW_HEIGHT * aspect / 2;
+  camera.top = CAMERA_VIEW_HEIGHT / 2;
+  camera.bottom = -CAMERA_VIEW_HEIGHT / 2;
+  camera.updateProjectionMatrix();
   renderer.setSize(viewport.width, viewport.height);
   let level = 'medium'; try { level = localStorage.getItem('palabuhanratu-graphics-quality') || 'medium'; } catch {}
   applyGraphicsQuality(level); drawMiniMap();
