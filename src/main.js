@@ -67,15 +67,8 @@ applyGraphicsQuality(savedQuality);
 qualityControl?.addEventListener('change', () => applyGraphicsQuality(qualityControl.value, true));
 
 const world = buildWorld(scene);
-const player = new PlayerCharacter(scene, result => {
-  if (result.fallback) {
-    toast('Model GLB belum ditemukan. Karakter cadangan aktif; periksa aset karakter di hosting.');
-    console.warn('Diagnostik pemuatan karakter:', result.error?.message || 'Tidak ada detail tambahan.');
-  } else {
-    toast(`Karakter Razka siap · ${result.clips.length} animasi GLB dimuat`);
-  }
-});
-player.rendererMaxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+// Razka is generated locally from native Three.js geometry; no character download is needed.
+const player = new PlayerCharacter(scene);
 const npcManager = createNPCManager(scene);
 const saveManager = new SaveManager();
 
@@ -324,10 +317,26 @@ function pauseGame() {
 function resumeGame() { state.paused = false; ui.pause.hidden = true; }
 
 $('new-game').addEventListener('click', () => {
-  state.money = 25000; state.stock = 5; state.sold = 0; state.day = 1; state.minutes = 480;
-  player.setPosition(new THREE.Vector3(-12, 0, -7.4)); player.setRotation(0);
-  cameraYaw = 0; cameraPitch = .82; cameraDistance = 11.8; updateHUD(); beginPlay(); toast('Hari pertama dimulai. Temui pengunjung pantai untuk menjual bakso ikan.');
-  saveGame(false);
+  try {
+    window.__plBootStage = 'new-game:reset-state';
+    state.money = 25000; state.stock = 5; state.sold = 0; state.day = 1; state.minutes = 480;
+    player.setPosition(new THREE.Vector3(-12, 0, -7.4));
+    player.setRotation(0);
+    cameraYaw = 0; cameraPitch = .82; cameraDistance = 11.8;
+
+    window.__plBootStage = 'new-game:update-hud';
+    updateHUD();
+    window.__plBootStage = 'new-game:begin-play';
+    beginPlay();
+    window.__plBootStage = 'new-game:toast';
+    toast('Hari pertama dimulai. Temui pengunjung pantai untuk menjual bakso ikan.');
+    saveGame(false);
+    window.__plBootStage = 'game-running';
+  } catch (error) {
+    console.error('Gagal memulai permainan:', error, error?.stack);
+    const detail = error?.stack || error?.message || String(error);
+    showError(`Tahap: ${window.__plBootStage || 'tidak diketahui'}\n${detail}`);
+  }
 });
 $('continue-game').addEventListener('click', async () => {
   try { const record = await saveManager.load('autosave'); if (!record) return toast('Belum ada save yang tersimpan.'); await loadGameData(record); }
@@ -459,7 +468,7 @@ function getMoveInput() {
 function updatePlayer(dt) {
   const input = getMoveInput();
   cameraYaw -= input.lookX * dt * 2.6;
-  cameraPitch = THREE.MathUtils.clamp(cameraPitch + input.lookY * dt * 1.9, -.08, .72);
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch + input.lookY * dt * 1.9, .58, 1.02);
   forward.set(Math.sin(cameraYaw), 0, Math.cos(cameraYaw)).normalize();
   right.set(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw)).normalize();
   moveDirection.set(0, 0, 0).addScaledVector(forward, input.y).addScaledVector(right, input.x);
