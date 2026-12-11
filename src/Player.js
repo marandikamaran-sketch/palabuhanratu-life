@@ -90,14 +90,21 @@ export class PlayerCharacter {
     this.body.position.y = .035;
     this.model.add(this.body);
 
-    const torso = capsule(.43, .235, mat.shirt, 14);
-    torso.position.set(0, 1.06, 0);
-    torso.scale.set(1.08, 1.02, .84);
+    // One continuous lathed torso gives a natural shoulder-to-waist silhouette.
+    const torsoProfile = [
+      new THREE.Vector2(0, 0), new THREE.Vector2(.145, .025),
+      new THREE.Vector2(.19, .10), new THREE.Vector2(.215, .26),
+      new THREE.Vector2(.255, .49), new THREE.Vector2(.238, .65),
+      new THREE.Vector2(.17, .78), new THREE.Vector2(.105, .82),
+      new THREE.Vector2(0, .82)
+    ];
+    const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoProfile, 20), mat.shirt);
+    torso.position.set(0, .73, 0);
+    torso.scale.z = .86;
+    torso.castShadow = true; torso.receiveShadow = true;
     this.body.add(torso);
-
-    addMesh(this.body, new THREE.SphereGeometry(.19, 14, 10), mat.shirtLight, [-.105, 1.16, .11], [1.0, .76, .38]);
-    addMesh(this.body, new THREE.CylinderGeometry(.205, .22, .075, 14), mat.shirtShade, [0, .79, 0], [1, 1, .82]);
-    addMesh(this.body, new THREE.CylinderGeometry(.105, .105, .14, 12), mat.skin, [0, 1.35, 0], [1, 1, .9]);
+    this.torso = torso;
+    addMesh(this.body, new THREE.SphereGeometry(.105, 14, 10), mat.skin, [0, 1.51, 0], [1, 1.05, .9]);
 
     // Collar, placket and one pocket are painted accents, not rigid armour-like plates.
     addMesh(this.body, new THREE.BoxGeometry(.12, .045, .025), mat.shirtTrim, [-.075, 1.48, .17], [1, 1, .8]);
@@ -177,8 +184,8 @@ export class PlayerCharacter {
       shin.position.y = -.14;
       knee.add(shin);
 
-      addMesh(knee, new THREE.BoxGeometry(.145, .085, .26), mat.shoe, [0, -.292, .06], [1, 1, 1]);
-      addMesh(knee, new THREE.BoxGeometry(.15, .022, .265), mat.sole, [0, -.337, .06]);
+      addMesh(knee, new THREE.SphereGeometry(1, 14, 10), mat.shoe, [0, -.292, .095], [.092, .062, .17]);
+      addMesh(knee, new THREE.SphereGeometry(1, 12, 8), mat.sole, [0, -.331, .095], [.095, .018, .175]);
       this.legs.push({ hip, knee, side });
     }
 
@@ -197,29 +204,32 @@ export class PlayerCharacter {
 
   update(dt, elapsed, movement = 0, running = false, airborne = false) {
     if (!this.ready) return;
-    const amount = THREE.MathUtils.clamp(movement / 3.5, 0, 1);
-    const phase = elapsed * (running ? 10.8 : 7.7);
-    const swing = Math.sin(phase) * amount * (running ? .78 : .58);
-    const idle = amount < .05;
-    const bounce = amount > .05 ? Math.abs(Math.sin(phase * 2)) * (running ? .04 : .024) : Math.sin(elapsed * 2) * .008;
+    const amount = THREE.MathUtils.clamp(movement / 4.6, 0, 1);
+    const phase = elapsed * (running ? 9.8 : 6.6);
+    const swing = Math.sin(phase) * amount * (running ? .66 : .48);
+    const idle = amount < .04;
+    const bounce = amount > .04 ? Math.abs(Math.sin(phase * 2)) * (running ? .032 : .018) : Math.sin(elapsed * 1.8) * .006;
+    const weightShift = idle ? Math.sin(elapsed * 1.15) * .018 : Math.sin(phase) * .012;
 
-    // Natural body bounce, slight lean and head movement make the walk feel less robotic.
+    // Weight shifts, softer heel-toe rhythm and a relaxed shoulder sway.
     this.body.position.y = .035 + bounce;
-    this.body.rotation.z = idle ? Math.sin(elapsed * .9) * .012 : -Math.sin(phase) * .035;
-    this.body.rotation.x = idle ? Math.sin(elapsed * .7) * .008 : .035;
-    this.head.rotation.y = Math.sin(elapsed * .68) * .035;
-    this.head.rotation.x = Math.sin(elapsed * 1.1) * .018 + (airborne ? -.06 : 0);
+    this.body.position.x = weightShift;
+    this.body.rotation.z = idle ? Math.sin(elapsed * .75) * .008 : -Math.sin(phase) * .026;
+    this.body.rotation.x = idle ? Math.sin(elapsed * .62) * .006 : .018;
+    this.head.rotation.y = Math.sin(elapsed * .52) * .028;
+    this.head.rotation.x = Math.sin(elapsed * 1.0) * .012 + (airborne ? -.075 : 0);
+    this.head.rotation.z = idle ? Math.sin(elapsed * .9) * .009 : -Math.sin(phase) * .014;
 
     for (const arm of this.arms) {
-      arm.shoulder.rotation.x = airborne ? -.85 : -swing * arm.side - .05;
-      arm.shoulder.rotation.z = arm.side * (airborne ? .12 : .035);
-      arm.elbow.rotation.x = airborne ? -.48 : (running ? -.3 : -.13) + Math.max(0, swing * arm.side) * .16;
+      arm.shoulder.rotation.x = airborne ? -.72 : -swing * arm.side - .035;
+      arm.shoulder.rotation.z = arm.side * (airborne ? .1 : .022);
+      arm.elbow.rotation.x = airborne ? -.42 : (running ? -.22 : -.09) + Math.max(0, swing * arm.side) * .12;
     }
 
     for (const leg of this.legs) {
       const legPhase = phase + (leg.side < 0 ? Math.PI : 0);
-      leg.hip.rotation.x = airborne ? (leg.side < 0 ? -.28 : .36) : Math.sin(legPhase) * amount * (running ? .78 : .6);
-      leg.knee.rotation.x = airborne ? .58 : Math.max(0, -leg.hip.rotation.x) * .78;
+      leg.hip.rotation.x = airborne ? (leg.side < 0 ? -.22 : .3) : Math.sin(legPhase) * amount * (running ? .72 : .52);
+      leg.knee.rotation.x = airborne ? .5 : Math.max(0, -leg.hip.rotation.x) * .92;
     }
   }
 
