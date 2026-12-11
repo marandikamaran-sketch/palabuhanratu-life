@@ -9,7 +9,6 @@
 </head>
 <body>
 <div id="app">
-  <div id="scene"></div>
   <div id="main-menu" class="screen-layer">
     <div class="menu-card">
       <div class="brand-lockup"><span class="brand-icon">PL</span><span><b>PALABUHANRATU</b><small>LIFE · OPEN WORLD COASTAL ADVENTURE</small></span></div>
@@ -27,10 +26,22 @@
     <div class="menu-credit">DUNIA FIKSI TERINSPIRASI KAWASAN PESISIR PALABUHANRATU, SUKABUMI</div>
   </div>
 
+  <div id="game-frame">
+    <div id="scene"></div>
+    <aside class="mini-hud hud-only" aria-label="Peta mini dan menu cepat">
+      <div class="mini-map-title" id="location-name">Jalan Kampung</div>
+      <div class="mini-map-shell"><canvas id="mini-map" width="180" height="180" aria-label="Peta mini kawasan permainan"></canvas></div>
+      <div class="mini-actions">
+        <button id="map-expand" type="button" aria-label="Perbesar peta" title="Perbesar peta">⌖</button>
+        <button id="mission-toggle" type="button" aria-label="Tampilkan misi" title="Tampilkan misi">▤</button>
+        <button id="inventory-button" type="button" aria-label="Lihat inventaris" title="Lihat inventaris">▦</button>
+      </div>
+    </aside>
   <header class="topbar hud-only">
     <div class="brand-icon small">PL</div><div class="top-brand"><b>PALABUHANRATU LIFE</b><small>COASTAL ADVENTURE</small></div>
-    <div class="location-pill"><span class="location-dot"></span><span id="location-name">Permukiman Pesisir</span></div>
+    <div class="location-pill"><span class="location-dot"></span><span id="location-pill-name">Permukiman Pesisir</span></div>
     <div class="top-spacer"></div><div class="money-pill"><span>UANG</span><b id="money-value">Rp25.000</b></div>
+    <div class="time-pill"><b id="clock-value">08:00</b><small>HARI <span id="day-value">1</span></small></div>
     <button id="pause-button" class="icon-button" title="Menu jeda (Esc)">Ⅱ</button>
   </header>
 
@@ -40,11 +51,6 @@
     <p id="mission-description">Temui pengunjung pantai dan tawarkan bakso ikan.</p>
     <div class="mission-progress"><span id="mission-progress-bar"></span></div>
     <div class="mission-count" id="mission-count">Terjual 0 / 5 porsi</div>
-  </section>
-  <section class="status-card hud-only">
-    <div class="status-line"><span class="status-label">WAKTU</span><b id="clock-value">08:00</b></div>
-    <div class="status-line"><span class="status-label">HARI</span><b id="day-value">1</b></div>
-    <div class="status-line"><span class="status-label">STOK BAKSO</span><b id="stock-value">5 porsi</b></div>
   </section>
 
   <div id="interaction-prompt" class="interaction-prompt hud-only" hidden><kbd>E</kbd><span id="interaction-text">Berinteraksi</span></div>
@@ -65,10 +71,46 @@
   </section>
 
   <div class="controls-hint hud-only"><span><kbd>W</kbd> Maju <kbd>A</kbd> Kiri <kbd>S</kbd> Mundur <kbd>D</kbd> Kanan</span><span><kbd>SHIFT</kbd> Lari</span><span><kbd>SPACE</kbd> Lompat</span><span><kbd>E</kbd> Interaksi</span><span><kbd>MOUSE</kbd> Kamera</span><span><kbd>ESC</kbd> Jeda</span></div>
+  <div id="touch-controls" class="touch-controls hud-only" aria-label="Kontrol permainan sentuh">
+    <div id="move-stick" class="joystick-base" aria-label="Joystick gerak">
+      <div class="joystick-ring"></div>
+      <div id="move-knob" class="joystick-knob"></div>
+    </div>
+    <div class="action-buttons">
+      <button id="action-a" class="action-button action-a" type="button" aria-label="Lompat">A</button>
+      <button id="action-b" class="action-button action-b" type="button" aria-label="Berinteraksi">B</button>
+    </div>
+  </div>
   <div class="bottom-brand hud-only"><span class="wave-dot"></span> PALABUHANRATU · JAWA BARAT · INDONESIA</div>
+  </div>
   <div id="loading" class="loading-screen"><div class="loading-logo">PL</div><div class="loading-title">Menyiapkan Palabuhanratu…</div><div class="loading-track"><span></span></div><small>MEMUAT DUNIA 3D DAN KARAKTER RAZKA</small></div>
   <div id="error-banner" class="error-banner" hidden></div>
 </div>
+<script>
+  (() => {
+    const loading = document.getElementById("loading");
+    const banner = document.getElementById("error-banner");
+    const revealError = (message) => {
+      if (banner) {
+        banner.hidden = false;
+        banner.textContent = message || "Game belum dapat ditampilkan. Periksa dukungan WebGL dan koneksi aset, lalu muat ulang halaman.";
+      }
+      if (loading) {
+        loading.classList.add("loading-done");
+        window.setTimeout(() => loading.remove(), 500);
+      }
+    };
+    window.__plBootWatchdog = window.setTimeout(() => {
+      if (!window.__plGameStarted) revealError("Game belum selesai dimuat. JavaScript atau WebGL mungkin gagal berjalan. Buka Console browser untuk melihat detailnya.");
+    }, 15000);
+    window.addEventListener("error", (event) => {
+      if (!window.__plGameStarted) revealError("Gagal memuat game: " + (event.message || "kesalahan JavaScript."));
+    });
+    window.addEventListener("unhandledrejection", (event) => {
+      if (!window.__plGameStarted) revealError("Gagal memulai game: " + (event.reason?.message || String(event.reason || "kesalahan proses.")));
+    });
+  })();
+</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
