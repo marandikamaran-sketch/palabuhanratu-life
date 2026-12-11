@@ -17,17 +17,17 @@ const ui = {
 };
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#b8d8e2');
-scene.fog = new THREE.FogExp2('#b8d8e2', 0.0048);
+scene.background = new THREE.Color('#c7dfd1');
+scene.fog = new THREE.FogExp2('#c7dfd1', 0.0038);
 function getGameViewport() {
   const rect = ui.scene.getBoundingClientRect();
   return { width: Math.max(1, rect.width || window.innerWidth), height: Math.max(1, rect.height || window.innerHeight) };
 }
 const initialViewport = getGameViewport();
-const camera = new THREE.PerspectiveCamera(48, initialViewport.width / initialViewport.height, .1, 520);
-camera.position.set(-12, 8.9, -15.3); camera.lookAt(-12, .9, -7.4);
+const camera = new THREE.PerspectiveCamera(42, initialViewport.width / initialViewport.height, .1, 520);
+camera.position.set(-12, 9.2, -16.0); camera.lookAt(-12, .9, -7.4);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.12));
 renderer.setSize(initialViewport.width, initialViewport.height);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -37,18 +37,22 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 ui.scene.appendChild(renderer.domElement);
 
-const hemiLight = new THREE.HemisphereLight(0xdff4ff, 0x82745b, 1.8);
+const hemiLight = new THREE.HemisphereLight(0xeaf6df, 0x8b7b63, 2.0);
 scene.add(hemiLight);
-const sun = new THREE.DirectionalLight(0xffe5b5, 2.5);
+const sun = new THREE.DirectionalLight(0xffe6ba, 2.15);
 sun.position.set(-38, 72, -46); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 240; sun.shadow.camera.left = -120; sun.shadow.camera.right = 120; sun.shadow.camera.top = 120; sun.shadow.camera.bottom = -120;
-sun.shadow.radius = 3; sun.shadow.bias = -0.00012; sun.shadow.normalBias = .035; scene.add(sun);
+sun.shadow.radius = 4; sun.shadow.bias = -0.00012; sun.shadow.normalBias = .035; scene.add(sun);
 const fill = new THREE.DirectionalLight(0x8ed2eb, .85); fill.position.set(42, 22, 68); scene.add(fill);
 const skyFill = new THREE.DirectionalLight(0xffe9ce, .28); skyFill.position.set(-80, 35, -25); scene.add(skyFill);
 
 const qualityControl = document.getElementById('graphics-quality');
 function applyGraphicsQuality(level = 'medium', notify = false) {
-  const profiles = { low: { pixelRatio: 1, shadows: 1024, enabled: false, exposure: 1.08 }, medium: { pixelRatio: 1.4, shadows: 1536, enabled: true, exposure: 1.12 }, high: { pixelRatio: 1.75, shadows: 2048, enabled: true, exposure: 1.16 } };
+  const profiles = {
+    low: { pixelRatio: 1, shadows: 512, enabled: false, exposure: 1.08 },
+    medium: { pixelRatio: 1.12, shadows: 1024, enabled: true, exposure: 1.12 },
+    high: { pixelRatio: 1.4, shadows: 1536, enabled: true, exposure: 1.14 }
+  };
   const profile = profiles[level] || profiles.medium;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatio));
   const viewport = getGameViewport();
@@ -79,8 +83,8 @@ const state = {
 };
 
 let cameraYaw = 0;
-let cameraPitch = .82;
-let cameraDistance = 11.8;
+let cameraPitch = .78;
+let cameraDistance = 10.8;
 const touchMove = { x: 0, y: 0 };
 let activeStickPointer = null;
 let verticalVelocity = 0;
@@ -294,8 +298,8 @@ async function loadGameData(record) {
     // Upgrade old saves that stored the shallow third-person camera to the new high-angle view.
     const savedPitch = Number(d.camera.pitch);
     const savedDistance = Number(d.camera.distance);
-    cameraPitch = Number.isFinite(savedPitch) ? (savedPitch < .55 ? .82 : THREE.MathUtils.clamp(savedPitch, .62, 1.05)) : .82;
-    cameraDistance = Number.isFinite(savedDistance) ? (savedDistance < 9 ? 11.8 : THREE.MathUtils.clamp(savedDistance, 9, 15)) : 11.8;
+    cameraPitch = Number.isFinite(savedPitch) ? (savedPitch < .55 ? .78 : THREE.MathUtils.clamp(savedPitch, .62, .98)) : .78;
+    cameraDistance = Number.isFinite(savedDistance) ? (savedDistance < 9 ? 10.8 : THREE.MathUtils.clamp(savedDistance, 9, 13.5)) : 10.8;
   }
   updateHUD();
   beginPlay();
@@ -322,7 +326,7 @@ $('new-game').addEventListener('click', () => {
     state.money = 25000; state.stock = 5; state.sold = 0; state.day = 1; state.minutes = 480;
     player.setPosition(new THREE.Vector3(-12, 0, -7.4));
     player.setRotation(0);
-    cameraYaw = 0; cameraPitch = .82; cameraDistance = 11.8;
+    cameraYaw = 0; cameraPitch = .78; cameraDistance = 10.8;
 
     window.__plBootStage = 'new-game:update-hud';
     updateHUD();
@@ -416,7 +420,7 @@ renderer.domElement.addEventListener('pointermove', event => {
   if (!mouseDown || !state.active || state.paused || state.dialogOpen) return;
   const dx = event.clientX - previousMouse.x, dy = event.clientY - previousMouse.y;
   previousMouse.x = event.clientX; previousMouse.y = event.clientY;
-  cameraYaw -= dx * .0045; cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * .0035, -.08, .72);
+  cameraYaw -= dx * .0045; cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * .0035, .58, .98);
 });
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 renderer.domElement.addEventListener('wheel', event => { cameraDistance = THREE.MathUtils.clamp(cameraDistance + Math.sign(event.deltaY) * .55, 4.2, 12); }, { passive: true });
