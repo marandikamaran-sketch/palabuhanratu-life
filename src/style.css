@@ -11,3 +11,134 @@
 @media(max-width:420px){.menu-card h1{font-size:37px}.brand-lockup{margin-bottom:23px}.status-card{top:190px}.mission-card{top:66px}.controls-hint span:nth-child(3){display:none}}
 .quality-label{display:block;margin:8px 0 2px;color:#c5d6d7;font-size:8px;font-weight:800;letter-spacing:1.4px}.quality-select{width:100%;height:39px;padding:0 10px;border:1px solid #ffffff37;border-radius:8px;background:#123f53;color:#f4f2e8;font:600 10px 'DM Sans',sans-serif;outline:none}.quality-select:focus{border-color:#e8bd68}
 @media(max-width:760px){.quality-select{height:42px}}
+
+
+/* Responsive landscape gameplay viewport */
+:root,html,body,#app{background:#020606}
+#game-frame{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(100vw,177.7778vh);aspect-ratio:16/9;
+  overflow:hidden;isolation:isolate;background:#83a965;
+  box-shadow:0 18px 70px rgba(0,0,0,.48);
+  touch-action:none;
+}
+#game-frame #scene{position:absolute;inset:0;background:#b8d8e2;z-index:0;touch-action:none}
+#game-frame #scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#game-frame .topbar,#game-frame .mission-card,#game-frame .status-card,
+#game-frame .interaction-prompt,#game-frame .toast,#game-frame .dialog-panel,
+#game-frame .pause-menu,#game-frame .controls-hint,#game-frame .bottom-brand,
+#game-frame .mini-hud,#game-frame .touch-controls{position:absolute}
+#game-frame .topbar{top:10px;left:12px;right:12px;min-height:42px;padding:5px 8px;z-index:5;border-radius:9px;background:linear-gradient(90deg,rgba(15,51,76,.86),rgba(15,51,76,.62));border:1px solid rgba(255,255,255,.45);box-shadow:0 3px 12px rgba(12,35,28,.2)}
+#game-frame .brand-icon.small{width:30px;height:30px;border-radius:8px}
+#game-frame .top-brand b{font-size:9px}
+#game-frame .top-brand small{font-size:6px}
+#game-frame .location-pill{margin-left:12px;padding:6px 9px;font-size:8px}
+#game-frame .money-pill{padding:7px 10px;gap:7px;border-radius:6px}
+#game-frame .money-pill span{font-size:7px}
+#game-frame .money-pill b{font-size:10px}
+#game-frame .time-pill{display:grid;gap:1px;min-width:64px;padding:5px 8px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:rgba(11,47,70,.7);color:#fff}
+#game-frame .time-pill b{font:800 10px Manrope,sans-serif}
+#game-frame .time-pill small{font-size:6px;letter-spacing:1px;color:#d6e3df}
+#game-frame .icon-button{width:30px;height:30px;border-radius:6px;font-size:14px}
+#game-frame .mission-card{top:78px;left:12px;width:195px;padding:10px 12px;z-index:4;border-radius:9px}
+#game-frame .mission-card.mission-collapsed{display:none}
+#game-frame .mission-card>b{font-size:11px;margin-top:7px}
+#game-frame .mission-card p{font-size:9px;margin:4px 0 8px}
+#game-frame .mini-hud{z-index:6;top:12px;left:12px;width:98px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#game-frame .mini-map-title{align-self:stretch;padding:4px 6px;border:1px solid rgba(255,255,255,.62);border-radius:5px;background:rgba(28,61,83,.9);color:#f6f2dc;text-align:center;font-size:8px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#game-frame .mini-map-shell{width:88px;height:88px;border:3px solid #426e9c;border-radius:50%;overflow:hidden;background:#6b975c;box-shadow:0 2px 8px rgba(0,0,0,.38)}
+#game-frame #mini-map{display:block;width:100%;height:100%}
+#game-frame .mini-actions{align-self:flex-start;display:flex;flex-direction:column;gap:4px;pointer-events:auto}
+#game-frame .mini-actions button{width:24px;height:24px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.45);border-radius:5px;background:#235480eF;color:#eff7f3;font-size:14px;line-height:1;box-shadow:0 2px 5px rgba(0,0,0,.25)}
+#game-frame .mini-hud.map-expanded{width:142px}
+#game-frame .mini-hud.map-expanded .mini-map-shell{width:132px;height:132px}
+#game-frame .interaction-prompt{bottom:70px;left:50%;z-index:7;padding:7px 12px;font-size:10px}
+#game-frame .toast{top:62px;left:50%;z-index:12;font-size:9px;white-space:nowrap}
+#game-frame .dialog-panel{left:50%;bottom:66px;z-index:10;width:min(440px,calc(100% - 34px));padding:13px 15px 14px;border-radius:12px}
+#game-frame .dialog-panel h2{font-size:17px}
+#game-frame .dialog-panel p{font-size:10px;margin-bottom:10px}
+#game-frame .dialog-action{min-height:32px;font-size:9px}
+#game-frame .pause-menu{inset:0;z-index:11}
+#game-frame .pause-card{max-height:calc(100% - 24px);overflow:auto;padding:18px;width:min(340px,calc(100% - 24px))}
+#game-frame .pause-card h2{font-size:21px;margin:2px 0 8px}
+#game-frame .controls-hint{bottom:8px;left:12px;gap:7px;font-size:8px}
+#game-frame .controls-hint kbd{min-width:17px;height:17px;font-size:7px}
+#game-frame .bottom-brand{right:12px;bottom:10px;font-size:7px}
+#game-frame .touch-controls{inset:0;z-index:8;display:none;pointer-events:none}
+#game-frame .joystick-base{position:absolute;left:22px;bottom:18px;width:100px;height:100px;border-radius:50%;display:grid;place-items:center;pointer-events:auto;touch-action:none;background:rgba(220,231,203,.16);border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 0 20px rgba(5,27,30,.12)}
+#game-frame .joystick-ring{width:70px;height:70px;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(245,245,220,.12)}
+#game-frame .joystick-knob{position:absolute;width:39px;height:39px;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(222,231,208,.38);box-shadow:0 2px 8px rgba(0,0,0,.22);pointer-events:none}
+#game-frame .action-buttons{position:absolute;right:24px;bottom:20px;width:112px;height:102px;pointer-events:none}
+#game-frame .action-button{position:absolute;width:47px;height:47px;display:grid;place-items:center;padding:0;border:2px solid rgba(255,255,255,.32);border-radius:50%;background:rgba(47,62,43,.68);color:white;font:800 15px Manrope,sans-serif;text-shadow:0 1px 3px #1b291c;box-shadow:0 3px 9px rgba(0,0,0,.35);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#game-frame .action-button:active{transform:scale(.94);background:rgba(210,171,87,.8)}
+#game-frame .action-a{right:6px;top:0}
+#game-frame .action-b{left:0;bottom:0}
+#game-frame .interaction-prompt{max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#game-frame .error-banner{position:absolute}
+@media (orientation:portrait){
+  #game-frame{width:100vw;aspect-ratio:2.18/1;max-height:90vh}
+  #game-frame .topbar{top:7px;left:7px;right:7px;min-height:34px;padding:4px 6px;gap:6px}
+  #game-frame .brand-icon.small{display:none}
+  #game-frame .top-brand{display:none}
+  #game-frame .location-pill{display:none}
+  #game-frame .money-pill{margin-left:auto;padding:5px 7px;gap:4px}
+  #game-frame .money-pill span{font-size:6px}
+  #game-frame .money-pill b{font-size:8px}
+  #game-frame .time-pill{min-width:57px;padding:4px 6px}
+  #game-frame .time-pill b{font-size:8px}
+  #game-frame .time-pill small{font-size:5px}
+  #game-frame .icon-button{width:25px;height:25px;font-size:12px}
+  #game-frame .mini-hud{top:7px;left:7px;width:76px;gap:3px}
+  #game-frame .mini-map-title{padding:3px 4px;font-size:6px}
+  #game-frame .mini-map-shell{width:67px;height:67px;border-width:2px}
+  #game-frame .mini-actions{gap:3px}
+  #game-frame .mini-actions button{width:19px;height:19px;font-size:11px}
+  #game-frame .mission-card{top:8px;left:91px;width:150px;padding:7px 8px;background:rgba(8,46,64,.82)}
+  #game-frame .mission-card .mission-kicker{font-size:6px}
+  #game-frame .mission-card>b{font-size:8px;margin-top:4px}
+  #game-frame .mission-card p{font-size:7px;line-height:1.35}
+  #game-frame .mission-card .mission-count{font-size:7px;margin-top:4px}
+  #game-frame .mission-card .mission-progress{height:3px}
+  #game-frame .touch-controls{display:block}
+  #game-frame .joystick-base{left:14px;bottom:10px;width:83px;height:83px}
+  #game-frame .joystick-ring{width:57px;height:57px}
+  #game-frame .joystick-knob{width:33px;height:33px}
+  #game-frame .action-buttons{right:13px;bottom:10px;width:88px;height:80px}
+  #game-frame .action-button{width:37px;height:37px;font-size:12px}
+  #game-frame .action-a{right:3px;top:0}
+  #game-frame .action-b{left:0;bottom:0}
+  #game-frame .controls-hint{display:none}
+  #game-frame .bottom-brand{display:none}
+  #game-frame .interaction-prompt{bottom:10px;left:50%;transform:translateX(-50%);padding:6px 9px;font-size:8px;max-width:40%}
+  #game-frame .interaction-prompt kbd{width:19px;height:19px}
+  #game-frame .dialog-panel{bottom:8px;padding:9px 11px}
+  #game-frame .dialog-panel h2{font-size:13px;margin:5px 0}
+  #game-frame .dialog-panel p{font-size:8px;line-height:1.35;margin-bottom:6px}
+  #game-frame .dialog-action{min-height:26px;padding:0 8px;font-size:7px}
+  #game-frame .toast{top:42px;max-width:65%;white-space:normal;text-align:center;font-size:7px;padding:7px 10px}
+  #game-frame .pause-card{padding:11px;gap:6px}
+  #game-frame .pause-card h2{font-size:15px}
+  #game-frame .pause-card .primary-button,#game-frame .pause-card .secondary-button{height:33px;font-size:8px}
+  #game-frame .quality-label{font-size:7px;margin:3px 0 0}
+  #game-frame .quality-select{height:30px;font-size:8px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  #game-frame{width:100vw;height:100vh;aspect-ratio:auto}
+  #game-frame .mission-card{top:70px;left:10px}
+  #game-frame .mini-hud{left:10px}
+  #game-frame .touch-controls{display:block}
+  #game-frame .controls-hint{display:none}
+  #game-frame .joystick-base{width:78px;height:78px;left:14px;bottom:8px}
+  #game-frame .joystick-ring{width:54px;height:54px}
+  #game-frame .joystick-knob{width:31px;height:31px}
+  #game-frame .action-buttons{right:15px;bottom:8px;transform:scale(.84);transform-origin:bottom right}
+}
+@media (hover:none) and (pointer:coarse){
+  #game-frame .touch-controls{display:block}
+  #game-frame .controls-hint{display:none}
+}
+@media (max-width:460px) and (orientation:portrait){
+  #game-frame .mission-card{width:126px;left:83px;top:7px}
+  #game-frame .mission-card p{display:none}
+  #game-frame .mission-card>b{font-size:7px}
+}
