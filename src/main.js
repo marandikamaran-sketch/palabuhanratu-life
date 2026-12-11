@@ -12,17 +12,23 @@ const ui = {
   dialogTitle: $('dialog-title'), dialogBody: $('dialog-body'), dialogActions: $('dialog-actions'),
   money: $('money-value'), stock: $('stock-value'), missionCount: $('mission-count'), missionTitle: $('mission-title'),
   missionDesc: $('mission-description'), missionBar: $('mission-progress-bar'), clock: $('clock-value'), day: $('day-value'),
-  location: $('location-name'), continue: $('continue-game')
+  location: $('location-name'), locationPill: $('location-pill-name'), miniMap: $('mini-map'), frame: $('game-frame'),
+  continue: $('continue-game')
 };
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#b8d8e2');
 scene.fog = new THREE.FogExp2('#b8d8e2', 0.0048);
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, .1, 520);
-camera.position.set(-12, 2.72, -14.45); camera.lookAt(-12, 1.15, -7.4);
+function getGameViewport() {
+  const rect = ui.scene.getBoundingClientRect();
+  return { width: Math.max(1, rect.width || window.innerWidth), height: Math.max(1, rect.height || window.innerHeight) };
+}
+const initialViewport = getGameViewport();
+const camera = new THREE.PerspectiveCamera(48, initialViewport.width / initialViewport.height, .1, 520);
+camera.position.set(-12, 8.9, -15.3); camera.lookAt(-12, .9, -7.4);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.45));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+renderer.setSize(initialViewport.width, initialViewport.height);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = true;
@@ -45,16 +51,19 @@ function applyGraphicsQuality(level = 'medium', notify = false) {
   const profiles = { low: { pixelRatio: 1, shadows: 1024, enabled: false, exposure: 1.08 }, medium: { pixelRatio: 1.4, shadows: 1536, enabled: true, exposure: 1.12 }, high: { pixelRatio: 1.75, shadows: 2048, enabled: true, exposure: 1.16 } };
   const profile = profiles[level] || profiles.medium;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatio));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  const viewport = getGameViewport();
+  renderer.setSize(viewport.width, viewport.height);
   renderer.shadowMap.enabled = profile.enabled;
   sun.shadow.mapSize.set(profile.shadows, profile.shadows);
   sun.shadow.camera.updateProjectionMatrix();
   renderer.toneMappingExposure = profile.exposure;
-  localStorage.setItem('palabuhanratu-graphics-quality', level);
+  try { localStorage.setItem('palabuhanratu-graphics-quality', level); } catch (storageError) { console.warn('Pengaturan grafis tidak dapat disimpan:', storageError); }
   if (qualityControl && qualityControl.value !== level) qualityControl.value = level;
   if (notify) toast(`Kualitas grafis: ${level === 'high' ? 'Tinggi' : level === 'low' ? 'Rendah' : 'Sedang'}`);
 }
-applyGraphicsQuality(localStorage.getItem('palabuhanratu-graphics-quality') || 'medium');
+let savedQuality = 'medium';
+try { savedQuality = localStorage.getItem('palabuhanratu-graphics-quality') || 'medium'; } catch {}
+applyGraphicsQuality(savedQuality);
 qualityControl?.addEventListener('change', () => applyGraphicsQuality(qualityControl.value, true));
 
 const world = buildWorld(scene);
@@ -77,8 +86,10 @@ const state = {
 };
 
 let cameraYaw = 0;
-let cameraPitch = .22;
-let cameraDistance = 7.2;
+let cameraPitch = .82;
+let cameraDistance = 11.8;
+const touchMove = { x: 0, y: 0 };
+let activeStickPointer = null;
 let verticalVelocity = 0;
 let grounded = true;
 let jumpQueued = false;
@@ -128,8 +139,41 @@ function updateHUD() {
   const hh = Math.floor(state.minutes / 60) % 24, mm = Math.floor(state.minutes % 60);
   ui.clock.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   ui.day.textContent = String(state.day);
-  ui.location.textContent = world.getLocationName(player.root.position.x, player.root.position.z);
+  const placeName = world.getLocationName(player.root.position.x, player.root.position.z);
+  ui.location.textContent = placeName;
+  if (ui.locationPill) ui.locationPill.textContent = placeName;
+  drawMiniMap();
 }
+function drawMiniMap() {
+  const canvas = ui.miniMap;
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d'); if (!ctx) return;
+  const size = canvas.width, center = size / 2, p = player.root.position;
+  ctx.clearRect(0, 0, size, size);
+  ctx.save(); ctx.beginPath(); ctx.arc(center, center, center - 3, 0, Math.PI * 2); ctx.clip();
+  const bg = ctx.createLinearGradient(0, 0, size, size);
+  bg.addColorStop(0, '#8fb96e'); bg.addColorStop(1, '#47734a');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size);
+  ctx.strokeStyle = 'rgba(231,224,174,.36)'; ctx.lineWidth = 2;
+  for (let n = -2; n <= 2; n++) { ctx.beginPath(); ctx.moveTo(center + n * 31, 0); ctx.lineTo(center + n * 31, size); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, center + n * 31); ctx.lineTo(size, center + n * 31); ctx.stroke(); }
+  ctx.strokeStyle = '#d5c59a'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-12, 126); ctx.quadraticCurveTo(64, 90, 100, 103); ctx.quadraticCurveTo(131, 116, 192, 48); ctx.stroke();
+  ctx.strokeStyle = '#f2e7c6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-12, 126); ctx.quadraticCurveTo(64, 90, 100, 103); ctx.quadraticCurveTo(131, 116, 192, 48); ctx.stroke();
+  ctx.strokeStyle = '#d4c298'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(18, 4); ctx.quadraticCurveTo(54, 68, 104, 180); ctx.stroke();
+  for (const point of world.interactionPoints || []) {
+    const x = center + (point.position.x - p.x) * 3.1;
+    const y = center + (point.position.z - p.z) * 3.1;
+    if (x < 7 || x > size - 7 || y < 7 || y > size - 7) continue;
+    ctx.fillStyle = point.type === 'home' ? '#f4d27b' : point.type === 'cart' ? '#f5efe0' : '#d7eee1';
+    ctx.strokeStyle = '#284d3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.save(); ctx.translate(center, center); ctx.rotate(-player.root.rotation.y);
+  ctx.fillStyle = '#f7fbf5'; ctx.strokeStyle = '#174b77'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(9, 10); ctx.lineTo(0, 6); ctx.lineTo(-9, 10); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(220,240,226,.92)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(center, center, center - 4, 0, Math.PI * 2); ctx.stroke();
+}
+
 function toast(message) {
   ui.toast.textContent = message; ui.toast.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2600);
@@ -247,14 +291,21 @@ async function loadGameData(record) {
   state.day = Number(d.day ?? 1); state.minutes = Number(d.minutes ?? 480);
   const p = d.player || { x: -12, y: 0, z: -7.4, yaw: 0 };
   player.setPosition(new THREE.Vector3(p.x ?? -12, p.y ?? 0, p.z ?? -7.4)); player.setRotation(p.yaw ?? 0);
-  if (d.camera) { cameraYaw = d.camera.yaw ?? 0; cameraPitch = d.camera.pitch ?? .22; cameraDistance = d.camera.distance ?? 7.2; }
+  if (d.camera) {
+    cameraYaw = d.camera.yaw ?? 0;
+    // Upgrade old saves that stored the shallow third-person camera to the new high-angle view.
+    const savedPitch = Number(d.camera.pitch);
+    const savedDistance = Number(d.camera.distance);
+    cameraPitch = Number.isFinite(savedPitch) ? (savedPitch < .55 ? .82 : THREE.MathUtils.clamp(savedPitch, .62, 1.05)) : .82;
+    cameraDistance = Number.isFinite(savedDistance) ? (savedDistance < 9 ? 11.8 : THREE.MathUtils.clamp(savedDistance, 9, 15)) : 11.8;
+  }
   updateHUD();
   beginPlay();
   toast('Save berhasil dimuat. Selamat bermain kembali!');
 }
 async function updateContinueState() {
   try { ui.continue.disabled = !(await saveManager.hasSave('autosave')); }
-  catch { ui.continue.disabled = !localStorage.getItem('palabuhanratu-save-autosave'); }
+  catch { try { ui.continue.disabled = !localStorage.getItem('palabuhanratu-save-autosave'); } catch { ui.continue.disabled = false; } }
 }
 function beginPlay() {
   state.active = true; state.paused = false; state.dialogOpen = false;
@@ -285,6 +336,11 @@ $('save-file').addEventListener('change', async event => {
   event.target.value = '';
 });
 $('pause-button').addEventListener('click', pauseGame);
+$('action-a')?.addEventListener('pointerdown', event => { event.preventDefault(); if (state.active && !state.paused) jumpQueued = true; });
+$('action-b')?.addEventListener('pointerdown', event => { event.preventDefault(); if (state.active && !state.paused) interactQueued = true; });
+$('mission-toggle')?.addEventListener('click', () => document.querySelector('.mission-card')?.classList.toggle('mission-collapsed'));
+$('map-expand')?.addEventListener('click', () => document.querySelector('.mini-hud')?.classList.toggle('map-expanded'));
+$('inventory-button')?.addEventListener('click', () => showDialog('Inventaris Razka', `Uang: ${formatRupiah(state.money)}. Stok bakso ikan: ${state.stock} porsi. Bakso terjual: ${state.sold} porsi.`, [{ label: 'TUTUP', primary: true }]));
 $('resume-game').addEventListener('click', resumeGame);
 $('dialog-close').addEventListener('click', closeDialog);
 $('save-game').addEventListener('click', () => saveGame(true));
@@ -307,7 +363,34 @@ window.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
-window.addEventListener('blur', () => { keys.clear(); mouseDown = false; previousPadButtons.clear(); });
+window.addEventListener('blur', () => { keys.clear(); mouseDown = false; touchMove.x = 0; touchMove.y = 0; previousPadButtons.clear(); });
+const moveStick = $('move-stick');
+const moveKnob = $('move-knob');
+if (moveStick && moveKnob) {
+  const updateStick = event => {
+    if (activeStickPointer !== event.pointerId) return;
+    const rect = moveStick.getBoundingClientRect(), radius = Math.max(24, rect.width * .34);
+    let dx = (event.clientX - (rect.left + rect.width / 2)) / radius;
+    let dy = (event.clientY - (rect.top + rect.height / 2)) / radius;
+    const length = Math.hypot(dx, dy); if (length > 1) { dx /= length; dy /= length; }
+    touchMove.x = dx; touchMove.y = -dy;
+    moveKnob.style.transform = `translate(${dx * radius}px, ${dy * radius}px)`;
+  };
+  const releaseStick = event => {
+    if (activeStickPointer !== null && (event.pointerId === undefined || event.pointerId === activeStickPointer)) {
+      activeStickPointer = null; touchMove.x = 0; touchMove.y = 0; moveKnob.style.transform = 'translate(0, 0)';
+    }
+  };
+  moveStick.addEventListener('pointerdown', event => {
+    if (!state.active || state.paused) return;
+    event.preventDefault(); activeStickPointer = event.pointerId;
+    moveStick.setPointerCapture?.(event.pointerId); updateStick(event);
+  });
+  moveStick.addEventListener('pointermove', updateStick);
+  moveStick.addEventListener('pointerup', releaseStick);
+  moveStick.addEventListener('pointercancel', releaseStick);
+  moveStick.addEventListener('lostpointercapture', releaseStick);
+}
 renderer.domElement.addEventListener('pointerdown', event => {
   if (event.button !== 0 && event.button !== 2) return;
   mouseDown = true; previousMouse.x = event.clientX; previousMouse.y = event.clientY;
@@ -362,7 +445,7 @@ function getMoveInput() {
   let x = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
   let y = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
   const pad = getGamepadInput();
-  x += pad.x; y -= pad.y;
+  x += pad.x + touchMove.x; y -= pad.y; y += touchMove.y;
   const length = Math.hypot(x, y);
   if (length > 1) { x /= length; y /= length; }
   return { x, y, lookX: pad.lookX, lookY: pad.lookY, run: keys.has('ShiftLeft') || keys.has('ShiftRight') || pad.run };
@@ -396,9 +479,9 @@ function updatePlayer(dt) {
 
 function updateCamera(dt) {
   const p = player.root.position;
-  cameraTarget.set(p.x, p.y + 1.15, p.z);
+  cameraTarget.set(p.x, p.y + .82, p.z);
   const horizontal = Math.cos(cameraPitch) * cameraDistance;
-  desiredCamera.set(p.x - Math.sin(cameraYaw) * horizontal, p.y + 1.15 + Math.sin(cameraPitch) * cameraDistance, p.z - Math.cos(cameraYaw) * horizontal);
+  desiredCamera.set(p.x - Math.sin(cameraYaw) * horizontal, p.y + .82 + Math.sin(cameraPitch) * cameraDistance, p.z - Math.cos(cameraYaw) * horizontal);
   const safeCamera = world.resolveCamera ? world.resolveCamera(cameraTarget, desiredCamera) : desiredCamera;
   camera.position.lerp(safeCamera, 1 - Math.exp(-8.5 * dt));
   camera.lookAt(cameraTarget);
@@ -447,21 +530,29 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight); applyGraphicsQuality(localStorage.getItem('palabuhanratu-graphics-quality') || 'medium');
-});
+function resizeGameViewport() {
+  const viewport = getGameViewport(); camera.aspect = viewport.width / viewport.height; camera.updateProjectionMatrix();
+  renderer.setSize(viewport.width, viewport.height);
+  let level = 'medium'; try { level = localStorage.getItem('palabuhanratu-graphics-quality') || 'medium'; } catch {}
+  applyGraphicsQuality(level); drawMiniMap();
+}
+window.addEventListener('resize', resizeGameViewport);
+if (typeof ResizeObserver !== 'undefined' && ui.frame) {
+  const frameObserver = new ResizeObserver(resizeGameViewport); frameObserver.observe(ui.frame);
+}
 
 async function initialize() {
   try {
     await updateContinueState();
     updateHUD();
-    const min = 500;
-    setTimeout(() => { ui.loading.classList.add('loading-done'); setTimeout(() => ui.loading.remove(), 450); }, min);
-    setHudVisible(false);
-    animate();
+    drawMiniMap(); setHudVisible(false); animate();
+    window.__plGameStarted = true;
+    if (window.__plBootWatchdog) clearTimeout(window.__plBootWatchdog);
+    ui.loading.classList.add('loading-done'); setTimeout(() => ui.loading.remove(), 450);
   } catch (error) {
-    console.error(error); showError(`Game gagal dimulai: ${error.message}`); ui.loading.classList.add('loading-done');
+    console.error('Inisialisasi Palabuhanratu Life gagal:', error);
+    showError(`Game gagal dimulai: ${error?.message || String(error)}`);
+    ui.loading?.classList.add('loading-done'); setTimeout(() => ui.loading?.remove(), 450);
   }
 }
 initialize();
