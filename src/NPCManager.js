@@ -1,5 +1,16 @@
 import * as THREE from 'three';
 
+ 
+// Deterministic local random generator for procedural hair and character details.
+// Kept in this module because module-scoped helpers in World.js are not global.
+function seeded(seed = 1) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
 // A small, varied set of procedural citizens for the playable district. The
 // production-ready path is to replace these with individually authored GLBs.
 // These characters now have shaped heads, ears, eyes, brows, noses, mouths,
