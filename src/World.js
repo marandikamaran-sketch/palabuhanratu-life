@@ -671,7 +671,8 @@ function buildVillagePlayground(parent) {
 export function buildWorld(scene) {
   const world = new THREE.Group(); world.name = 'Palabuhanratu Coastal District — procedural world'; scene.add(world);
   const colliders = [];
-  const addCollider = (x, z, w, d, name) => colliders.push({ x, z, halfW: w / 2, halfD: d / 2, name });
+  const addCollider = (x, z, w, d, name) => colliders.push({ type: 'box', x, z, halfW: w / 2, halfD: d / 2, name });
+  const addCircleCollider = (x, z, radius, name) => colliders.push({ type: 'circle', x, z, radius, name });
   createTerrain(world);
 
   // Broad beach from the compact village down to the surf; layered sand tones.
@@ -741,7 +742,24 @@ export function buildWorld(scene) {
 
   // Settlement: many varied homes, shop houses and vegetation along the road grid.
   const hut = buildHut(world);
+  // Rumah awal: colliders follow the actual wall panels and leave the front doorway open.
+  addCollider(-12, -12.28, 6.25, .20, 'Dinding belakang rumah Razka');
+  addCollider(-15.02, -10, .20, 4.55, 'Dinding kiri rumah Razka');
+  addCollider(-8.98, -10, .20, 4.55, 'Dinding kanan rumah Razka');
+  addCollider(-14.23, -7.84, 1.55, .18, 'Dinding depan kiri rumah Razka');
+  addCollider(-9.77, -7.84, 1.55, .18, 'Dinding depan kanan rumah Razka');
+  addCollider(-13.25, -10.8, 2.25, 1.65, 'Tempat tidur rumah Razka');
+  addCollider(-10.35, -10.9, 1.7, .68, 'Rak rumah Razka');
+  addCollider(-10.35, -8.75, 1.05, .82, 'Dapur rumah Razka');
   buildVillagePlayground(world);
+  // Field furniture and goal posts are solid, but the playing area remains open.
+  addCollider(-17.3, -1.1, 3.55, .78, 'Bangku lapangan barat');
+  addCollider(-4.8, 21.25, 3.55, .78, 'Bangku lapangan timur');
+  addCircleCollider(-28.45, 6.85, .16, 'Tiang gawang barat');
+  addCircleCollider(-28.45, 13.15, .16, 'Tiang gawang barat');
+  addCircleCollider(4.45, 6.85, .16, 'Tiang gawang timur');
+  addCircleCollider(4.45, 13.15, .16, 'Tiang gawang timur');
+  addCircleCollider(-8.3, 8.3, .25, 'Bola lapangan');
   const houses = [
     [-43, -23, { wall: M.wallBlue, ac: true, sign: 'RUMAH WARGA', width: 7.2 }],
     [-28, -28, { wall: M.wallPeach, fence: true, width: 6.8 }],
@@ -769,6 +787,7 @@ export function buildWorld(scene) {
   buildHouse(world, 47, -10, { width: 8.5, depth: 7, height: 3.6, wall: M.wallGreen, sign: 'BENGKEL MOTOR', awning: M.red });
   for (const [x, z] of [[-29, -10], [-4, -10], [22, -10], [47, -10]]) addCollider(x, z, 9, 8, 'Pertokoan');
   const market = new THREE.Group(); market.position.set(-89, 0, -13); world.add(market);
+  addCollider(-89, -13, 19.2, 11.2, 'Bangunan pasar pesisir');
   box(market, [18, .22, 10], M.concrete, [0, .1, 0]);
   for (const sx of [-8, 8]) for (const sz of [-4, 4]) cylinder(market, .09, .11, 4.7, M.woodDark, [sx, 2.45, sz], 10);
   box(market, [18.8, .2, 10.8], M.roof, [0, 4.85, 0]);
@@ -783,18 +802,27 @@ export function buildWorld(scene) {
 
   // Mosque and small community hall.
   buildMosque(world, -88, -47);
+  addCollider(-88, -47, 10.4, 9.4, 'Masjid lingkungan');
   buildHouse(world, 103, -41, { width: 10, depth: 8, height: 3.7, wall: M.wallWhite, sign: 'BALAI WARGA', awning: M.blue });
+  addCollider(103, -41, 10.4, 8.4, 'Balai warga');
 
   // Shoreline stalls, seating, umbrellas, lifeguard hut and beach access.
   const beachHut = new THREE.Group(); beachHut.position.set(-44, 0, 14); world.add(beachHut);
+  addCollider(-44, 14, 4.1, 3.5, 'Pos penjaga pantai');
   box(beachHut, [3.8, .18, 3.0], M.woodDark, [0, .1, 0]);
   box(beachHut, [3.6, 2.15, 2.8], M.wallWhite, [0, 1.2, 0]);
   box(beachHut, [4.2, .18, 3.4], M.red, [0, 2.38, 0]);
   box(beachHut, [1.35, 1.4, .12], M.glassDark, [0, 1.25, 1.45]);
   label(beachHut, 'POS PANTAI', [0, 3.15, 1.6], 2.7);
   const cart = buildBaksoCart(world, 4.8, 12.0);
+  addCollider(4.8, 12.0, 2.45, 1.75, 'Gerobak bakso ikan');
   const warung = buildWarung(world, 16, 13, 'WARUNG PANTAI CITEPUS');
-  for (const [x, z, color] of [[-20, 16, '#e5b34e'], [-12, 22, '#367da0'], [28, 17, '#c85f4c'], [37, 27, '#d8bf73'], [-31, 27, '#6a9f75'], [8, 30, '#e5b34e']]) makeUmbrella(world, x, z, color);
+  addCollider(16, 13, 6.65, 4.95, 'Warung pantai');
+  for (const [x, z, color] of [[-20, 16, '#e5b34e'], [-12, 22, '#367da0'], [28, 17, '#c85f4c'], [37, 27, '#d8bf73'], [-31, 27, '#6a9f75'], [8, 30, '#e5b34e']]) {
+    makeUmbrella(world, x, z, color);
+    addCircleCollider(x, z, .19, 'Tiang payung pantai');
+    addCollider(x + 1.9, z, 2.0, 1.0, 'Bangku pantai');
+  }
   // Beach chairs and towels.
   for (let i = 0; i < 14; i++) {
     const x = -36 + i * 5.3, z = 20 + (i % 3) * 3.1;
@@ -802,20 +830,30 @@ export function buildWorld(scene) {
     box(world, [1.28, .12, .5], M.white, [x, .65, z - .65], [-.65, 0, 0]);
     cylinder(world, .035, .035, .65, M.woodDark, [x - .52, .35, z - .72], 6);
     cylinder(world, .035, .035, .65, M.woodDark, [x + .52, .35, z - .72], 6);
+    addCollider(x, z, 1.5, 2.25, 'Kursi santai pantai');
   }
   // Palm grove follows the beachfront and inner village gardens.
   for (let i = 0; i < 23; i++) {
     const x = -112 + i * 10.0, z = i % 2 ? 8.0 : 33.0;
     makePalm(world, x, z, 7.2 + (i % 5) * .55, (i % 3 - 1) * .62);
+    addCircleCollider(x, z, .34, 'Batang pohon kelapa');
   }
-  for (let i = 0; i < 18; i++) makePalm(world, -100 + i * 11.3, -68 + (i % 4) * 5, 7.5 + (i % 3) * .7, (i % 2 ? .38 : -.3));
+  for (let i = 0; i < 18; i++) {
+    const x = -100 + i * 11.3, z = -68 + (i % 4) * 5;
+    makePalm(world, x, z, 7.5 + (i % 3) * .7, (i % 2 ? .38 : -.3));
+    addCircleCollider(x, z, .34, 'Batang pohon kelapa');
+  }
   // Shrubs and tropical garden clusters.
   for (let i = 0; i < 70; i++) {
     const rnd = seeded(5000 + i), x = -116 + rnd() * 232, z = -57 + rnd() * 49;
     const s = .35 + rnd() * .8;
     sphere(world, .7, i % 3 ? M.leaf : M.leafBright, [x, .35 + s * .2, z], [s * 1.3, s * .75, s], 12);
   }
-  for (let i = 0; i < 16; i++) makeFruitTree(world, -102 + i * 13, 0, -42 - (i % 3) * 8, ['mango', 'banana', 'papaya'][i % 3]);
+  for (let i = 0; i < 16; i++) {
+    const x = -102 + i * 13, z = -42 - (i % 3) * 8;
+    makeFruitTree(world, x, 0, z, ['mango', 'banana', 'papaya'][i % 3]);
+    addCircleCollider(x, z, .42, 'Batang pohon buah');
+  }
 
   // Port / fish landing area to the east of the playable bay.
   const port = buildFishPort(world, 91, 9);
@@ -831,6 +869,7 @@ export function buildWorld(scene) {
   // Utility poles and overhead wires visually connect the linear settlement.
   for (let x = -112; x <= 112; x += 18) {
     cylinder(world, .12, .17, 7.0, M.woodDark, [x, 3.5, -15], 10);
+    addCircleCollider(x, -15, .22, 'Tiang listrik');
     box(world, [2.2, .12, .13], M.wood, [x, 6.7, -15]);
     sphere(world, .08, M.black, [x, 6.55, -15], [1, .6, 1], 8);
   }
@@ -841,6 +880,7 @@ export function buildWorld(scene) {
   // Street lights and reflective road studs.
   for (let x = -112; x <= 112; x += 24) {
     cylinder(world, .09, .13, 5.8, M.black, [x, 2.9, -8.1], 10);
+    addCircleCollider(x, -8.1, .18, 'Tiang lampu jalan');
     cylinder(world, .045, .045, 1.7, M.black, [x + .7, 5.6, -8.1], 8, [0, 0, Math.PI / 2]);
     sphere(world, .17, M.yellow, [x + 1.4, 5.55, -8.1], [1.5, .6, .9], 12);
   }
@@ -890,12 +930,32 @@ export function buildWorld(scene) {
       if (x < -10 && z < -7) return 'Permukiman Pesisir';
       return 'Kota Palabuhanratu';
     },
-    isWalkable(x, z, radius = .42) {
-      if (x < -122 || x > 122 || z < -82 || z > 37) return false;
-      // Keep land-based characters out of deep sea and inside building footprints.
-      if (z > 45) return false;
+    isWalkable(x, z, radius = .42, actors = []) {
+      if (x < -122 + radius || x > 122 - radius || z < -82 + radius || z > 37 - radius) return false;
+      // Prevent land-based characters from entering deep sea.
+      if (z > 35 - radius) return false;
+
       for (const c of colliders) {
-        if (Math.abs(x - c.x) < c.halfW + radius && Math.abs(z - c.z) < c.halfD + radius) return false;
+        if (c.type === 'circle') {
+          const dx = x - c.x, dz = z - c.z;
+          const reach = radius + c.radius;
+          if (dx * dx + dz * dz < reach * reach) return false;
+          continue;
+        }
+        // Circle-vs-rectangle keeps corners walkable only when the player really fits.
+        const closestX = THREE.MathUtils.clamp(x, c.x - c.halfW, c.x + c.halfW);
+        const closestZ = THREE.MathUtils.clamp(z, c.z - c.halfD, c.z + c.halfD);
+        const dx = x - closestX, dz = z - closestZ;
+        if (dx * dx + dz * dz < radius * radius) return false;
+      }
+
+      // Moving residents are real obstacles too; Razka cannot walk through them.
+      for (const actor of actors) {
+        const position = actor.position || actor;
+        if (!position) continue;
+        const dx = x - position.x, dz = z - position.z;
+        const reach = radius + (actor.radius ?? .38);
+        if (dx * dx + dz * dz < reach * reach) return false;
       }
       return true;
     },
