@@ -22,11 +22,9 @@ function seeded(seed = 1) {
   };
 }
 
-// A small, varied set of procedural citizens for the playable district. The
-// production-ready path is to replace these with individually authored GLBs.
-// These characters now have shaped heads, ears, eyes, brows, noses, mouths,
-// separate sleeves/forearms, articulated legs, shoes, clothing details and
-// distinct hair/head-covering silhouettes instead of capsule-only mannequins.
+// A small, varied set of hand-built Three.js citizens for the playable district.
+// Every person is composed from reusable geometry and toon materials; hair, clothing,
+// faces and limbs are arranged individually, while repeated details are instanced.
 
 const shared = {
   skin: new Map(), shirt: new Map(), pants: new Map(), hair: new Map(), shoe: new Map(),
