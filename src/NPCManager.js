@@ -1,5 +1,16 @@
 import * as THREE from 'three';
 
+// Shared stepped-light ramp for a soft illustrated, cel-shaded finish.
+const toonRamp = (() => {
+  const data = new Uint8Array([100, 164, 225, 255]);
+  const texture = new THREE.DataTexture(data, 4, 1, THREE.RedFormat);
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
+})();
+
  
 // Deterministic local random generator for procedural hair and character details.
 // Kept in this module because module-scoped helpers in World.js are not global.
@@ -19,48 +30,31 @@ function seeded(seed = 1) {
 
 const shared = {
   skin: new Map(), shirt: new Map(), pants: new Map(), hair: new Map(), shoe: new Map(),
-  eyeWhite: new THREE.MeshStandardMaterial({ color: '#f4eee3', roughness: .52 }),
-  iris: new THREE.MeshStandardMaterial({ color: '#35251c', roughness: .38 }),
-  pupil: new THREE.MeshStandardMaterial({ color: '#121313', roughness: .18 }),
-  mouth: new THREE.MeshStandardMaterial({ color: '#6d3a36', roughness: .85 }),
-  trim: new THREE.MeshStandardMaterial({ color: '#d8c6a1', roughness: .83 }),
-  dark: new THREE.MeshStandardMaterial({ color: '#292a29', roughness: .86 }),
-  white: new THREE.MeshStandardMaterial({ color: '#e9e5db', roughness: .88 })
+  eyeWhite: new THREE.MeshToonMaterial({ color: '#fff5e9', gradientMap: toonRamp }),
+  iris: new THREE.MeshToonMaterial({ color: '#493126', gradientMap: toonRamp }),
+  pupil: new THREE.MeshToonMaterial({ color: '#171515', gradientMap: toonRamp }),
+  mouth: new THREE.MeshToonMaterial({ color: '#874b43', gradientMap: toonRamp }),
+  trim: new THREE.MeshToonMaterial({ color: '#e9d2a6', gradientMap: toonRamp }),
+  dark: new THREE.MeshToonMaterial({ color: '#292a29', gradientMap: toonRamp }),
+  white: new THREE.MeshToonMaterial({ color: '#eee8dc', gradientMap: toonRamp })
 };
 function cached(map, color, roughness = .86, metalness = 0) {
-  if (!map.has(color)) map.set(color, new THREE.MeshStandardMaterial({ color, roughness, metalness }));
+  if (!map.has(color)) map.set(color, new THREE.MeshToonMaterial({ color, gradientMap: toonRamp }));
   return map.get(color);
 }
 function skinMat(color) {
   if (shared.skin.has(color)) return shared.skin.get(color);
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = color; ctx.fillRect(0, 0, 256, 256);
-  const gradient = ctx.createLinearGradient(0, 0, 256, 256);
-  gradient.addColorStop(0, 'rgba(255,218,190,.12)'); gradient.addColorStop(.55, 'rgba(116,66,48,.045)'); gradient.addColorStop(1, 'rgba(255,230,204,.08)');
-  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 256, 256);
-  let state = Math.round(color.replace('#', '').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0) * 123.7) >>> 0;
-  const rnd = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
-  for (let i = 0; i < 5200; i++) {
-    const x = rnd() * 256, y = rnd() * 256, radius = .25 + rnd() * .8;
-    ctx.fillStyle = rnd() > .5 ? 'rgba(70,43,32,.055)' : 'rgba(255,232,211,.075)';
-    ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
-  }
-  for (let i = 0; i < 120; i++) {
-    ctx.fillStyle = 'rgba(125,69,54,.045)'; ctx.beginPath();
-    ctx.ellipse(rnd() * 256, rnd() * 256, 1.5 + rnd() * 2.5, 1 + rnd() * 1.7, rnd() * Math.PI, 0, Math.PI * 2); ctx.fill();
-  }
-  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', map, roughness: .74, bumpMap: map, bumpScale: .009 });
-  shared.skin.set(color, material); return material;
+  const material = new THREE.MeshToonMaterial({ color, gradientMap: toonRamp });
+  shared.skin.set(color, material);
+  return material;
 }
 const shirtMat = color => cached(shared.shirt, color, .88);
 const pantMat = color => cached(shared.pants, color, .9);
 const hairMat = color => cached(shared.hair, color, .94);
 const shoeMat = color => cached(shared.shoe, color, .7);
 const geometry = {
-  head: new THREE.SphereGeometry(1, 24, 18),
-  body: new THREE.CapsuleGeometry(.2, .38, 5, 12),
+  head: new THREE.SphereGeometry(1, 20, 14),
+  body: new THREE.CapsuleGeometry(.2, .38, 5, 14),
   upperArm: new THREE.CapsuleGeometry(.062, .28, 4, 10),
   foreArm: new THREE.CapsuleGeometry(.052, .25, 4, 10),
   upperLeg: new THREE.CapsuleGeometry(.085, .34, 4, 10),
@@ -120,10 +114,17 @@ function makeHair(root, head, style, color) {
     const cap = part(g, geometry.head, mat, [0, 1.91, -.035], style === 'short' ? [.226, .17, .222] : [.232, .2, .23]);
     if (style === 'curly' || style === 'wavy') {
       const rnd = seeded(color.length * 911 + style.length * 13);
-      for (let i = 0; i < 38; i++) {
+      const curls = new THREE.InstancedMesh(geometry.hairCurl, mat, 18);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < 18; i++) {
         const a = rnd() * Math.PI * 2, y = 1.83 + rnd() * .22, r = .16 + rnd() * .05;
-        part(g, geometry.hairCurl, mat, [Math.cos(a) * r, y, Math.sin(a) * r - .03], [.9, .9, .9]);
+        dummy.position.set(Math.cos(a) * r, y, Math.sin(a) * r - .03);
+        dummy.rotation.set(rnd() * .25, a, rnd() * .18);
+        dummy.scale.set(.9, .9, .9);
+        dummy.updateMatrix(); curls.setMatrixAt(i, dummy.matrix);
       }
+      curls.instanceMatrix.needsUpdate = true;
+      curls.castShadow = true; curls.receiveShadow = true; g.add(curls);
     }
     if (style === 'short') {
       part(g, geometry.head, mat, [-.18, 1.75, .015], [.055, .16, .11]);
@@ -153,7 +154,7 @@ function makePerson(seed, id) {
   const shoe = shoeMat('#292a28');
   const stocky = seed.build === 'stocky', strong = seed.build === 'strong', slim = seed.build === 'slim';
   const torsoScale = stocky ? [1.2, 1.12, 1.05] : strong ? [1.12, 1.08, 1.0] : slim ? [.86, 1.04, .9] : [1, 1, 1];
-  const headScale = stocky ? [.215, .265, .21] : [.19, .245, .19];
+  const headScale = stocky ? [.235, .29, .225] : [.22, .275, .215];
   const torso = part(body, geometry.body, shirt, [0, 1.26, 0], torsoScale);
   // Shoulder/chest and abdomen volumes create a more natural silhouette under the shirt.
   part(body, geometry.head, shirt, [-.19, 1.43, 0], [.17, .17, .17]);
@@ -178,9 +179,10 @@ function makePerson(seed, id) {
   const head = part(body, geometry.head, skin, [0, 1.83, .015], headScale);
   for (const sx of [-1, 1]) {
     part(body, geometry.ear, skin, [sx * .205, 1.83, .005], [.55, 1.1, .58]);
-    part(body, geometry.eye, shared.eyeWhite, [sx * .078, 1.86, .183], [.95, .85, .62]);
-    part(body, geometry.eye, shared.iris, [sx * .078, 1.86, .218], [.58, .65, .45]);
-    part(body, geometry.eye, shared.pupil, [sx * .078, 1.86, .238], [.3, .38, .26]);
+    part(body, geometry.eye, shared.eyeWhite, [sx * .083, 1.86, .197], [1.14, 1.18, .72]);
+    part(body, geometry.eye, shared.iris, [sx * .083, 1.858, .229], [.72, .84, .5]);
+    part(body, geometry.eye, shared.pupil, [sx * .083, 1.858, .248], [.42, .58, .38]);
+    part(body, geometry.eye, shared.white, [sx * .066, 1.892, .263], [.23, .25, .16]);
     const brow = boxAccessory(body, [.11, .024, .035], hair, [sx * .078, 1.93, .187]); brow.rotation.z = sx * .08;
   }
   part(body, geometry.nose, skin, [0, 1.79, .206], [.54, .95, .64]);
@@ -190,8 +192,14 @@ function makePerson(seed, id) {
     const glint = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 8), shared.white);
     glint.position.set(sx * .067, 1.878, .238); body.add(glint);
   }
-  part(body, geometry.head, skin, [0, 1.69, .173], [.24, .095, .08]);
-  boxAccessory(body, [.105, .022, .025], shared.mouth, [0, 1.72, .196]);
+  part(body, geometry.nose, skin, [0, 1.785, .222], [.42, .62, .52]);
+  const smileCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-.052, 1.72, .205),
+    new THREE.Vector3(0, 1.705, .218),
+    new THREE.Vector3(.052, 1.72, .205)
+  ]);
+  const smile = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 8, .009, 5, false), shared.mouth);
+  body.add(smile);
   part(body, geometry.head, cached(shared.hair, '#5c3432', .83), [0, 1.705, .195], [.07, .018, .018]);
   // Shirt/sarong detail for selected villagers.
   if (seed.hairStyle === 'hijab') {
@@ -209,10 +217,6 @@ function makePerson(seed, id) {
     const forearm = capsule(.29, .057, skin); forearm.position.y = -.16; elbow.add(forearm);
     const sleeveEnd = new THREE.Mesh(new THREE.CylinderGeometry(.064, .075, .1, 12), shirt); sleeveEnd.position.y = -.05; shoulder.add(sleeveEnd);
     const hand = part(elbow, geometry.hand, skin, [0, -.34, .015], [.9, 1.05, .8]);
-    // Four subtle finger shapes and a thumb, with shared geometry.
-    for (let f = 0; f < 4; f++) {
-      const finger = capsule(.075, .012, skin); finger.position.set(-.045 + f * .03, -.41, .035); elbow.add(finger);
-    }
     arms.push({ shoulder, elbow, hand, side: sx });
 
     const hip = new THREE.Group(); hip.position.set(sx * .105, .79, 0); body.add(hip);
@@ -252,8 +256,8 @@ export function createNPCManager(scene) {
     return { ...seed, model, routeIndex: 0, wait: (i % 5) * .45, id: i };
   });
   function animateNPC(npc, elapsed, speed = 0) {
-    const u = npc.model.userData, phase = elapsed * (speed > .1 ? 7.8 : .8) + u.phase;
-    const stride = Math.min(1, speed / .9), swing = Math.sin(phase) * .52 * stride;
+    const u = npc.model.userData, phase = elapsed * (speed > .1 ? 7.2 : .72) + u.phase;
+    const stride = Math.min(1, speed / .9), swing = Math.sin(phase) * .46 * stride;
     u.legs.forEach(leg => {
       leg.hip.rotation.x = swing * leg.side;
       leg.knee.rotation.x = Math.max(0, -swing * leg.side) * .8;
@@ -264,10 +268,11 @@ export function createNPCManager(scene) {
       arm.shoulder.rotation.z = arm.side * .045;
       arm.elbow.rotation.x = speed > .1 ? -.22 : -.08;
     });
-    u.body.position.y = speed > .1 ? Math.abs(Math.sin(phase * 2)) * .025 : Math.sin(phase) * .008;
-    u.body.rotation.z = speed > .1 ? Math.sin(phase) * .018 : 0;
-    u.head.rotation.y = Math.sin(elapsed * .56 + u.phase) * .055;
-    u.head.rotation.x = Math.sin(elapsed * .8 + u.phase) * .018;
+    u.body.position.y = speed > .1 ? Math.abs(Math.sin(phase * 2)) * .035 : Math.sin(phase) * .012;
+    u.body.rotation.z = speed > .1 ? Math.sin(phase) * .028 : Math.sin(phase * .6) * .009;
+    u.body.rotation.x = speed > .1 ? .025 : Math.sin(phase * .7) * .008;
+    u.head.rotation.y = Math.sin(elapsed * .5 + u.phase) * .065;
+    u.head.rotation.x = Math.sin(elapsed * .72 + u.phase) * .025;
   }
   function update(dt, elapsed, playerPosition) {
     for (const npc of npcs) {
