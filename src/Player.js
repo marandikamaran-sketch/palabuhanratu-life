@@ -45,6 +45,9 @@ export class PlayerCharacter {
     this.fallbackParts = null;
     this.loader = new GLTFLoader();
 
+    // Show a lightweight local character immediately; replace it when GLB finishes loading.
+    this.createFallbackCharacter();
+    this.ready = true;
     this.loadCharacter();
   }
 
@@ -109,7 +112,22 @@ export class PlayerCharacter {
     });
   }
 
+  removeFallbackCharacter() {
+    if (!this.isFallback || !this.model) return;
+    const temporary = this.model;
+    this.root.remove(temporary);
+    temporary.traverse(object => {
+      object.geometry?.dispose?.();
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) material?.dispose?.();
+    });
+    this.model = null;
+    this.fallbackParts = null;
+    this.isFallback = false;
+  }
+
   installGLTF(gltf) {
+    this.removeFallbackCharacter();
     this.model = gltf.scene;
     this.model.name = 'Razka_Humanoid';
     this.model.traverse(object => {
@@ -157,6 +175,7 @@ export class PlayerCharacter {
   }
 
   createFallbackCharacter() {
+    if (this.isFallback && this.model?.parent === this.root) return;
     this.isFallback = true;
     const fallback = new THREE.Group();
     fallback.name = 'Razka_Procedural_Fallback';
