@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 
-// Razka is built entirely from native Three.js geometry.
-// No GLB, GLTFLoader, external rig, or character texture is required.
+// Razka is built entirely from native Three.js geometry and materials.
 function makeMaterial(color, roughness = 0.88) {
   return new THREE.MeshStandardMaterial({
     color,
