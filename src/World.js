@@ -558,6 +558,116 @@ function createTerrain(parent) {
   return terrain;
 }
 
+
+function buildVillagePlayground(parent) {
+  const field = new THREE.Group();
+  field.name = 'Lapangan Kampung — rumput, gawang dan bangku';
+  field.position.set(-12, .11, 10);
+  parent.add(field);
+
+  // Soft rectangular grass clearing like the small village pitch in the reference.
+  addMesh(field, new THREE.PlaneGeometry(34, 20, 1, 1), M.grassTrim, [0, 0, 0], [-Math.PI / 2, 0, 0], [1, 1, 1], false);
+  const lineMat = M.white;
+  box(field, [34, .025, .105], lineMat, [0, .018, -9.65]);
+  box(field, [34, .025, .105], lineMat, [0, .018, 9.65]);
+  box(field, [.105, .025, 19.3], lineMat, [-16.95, .018, 0]);
+  box(field, [.105, .025, 19.3], lineMat, [16.95, .018, 0]);
+  box(field, [.08, .023, 19.3], lineMat, [0, .02, 0]);
+  addMesh(field, new THREE.RingGeometry(2.45, 2.53, 36), lineMat, [0, .025, 0], [-Math.PI / 2, 0, 0], [1, 1, 1], false);
+  addMesh(field, new THREE.CircleGeometry(.09, 12), lineMat, [0, .03, 0], [-Math.PI / 2, 0, 0], [1, 1, 1], false);
+
+  // Two individually assembled goal frames and light painted net lines.
+  const buildGoal = (x, direction) => {
+    const goal = new THREE.Group();
+    goal.position.set(x, 0, 0);
+    field.add(goal);
+    const postMat = M.white;
+    for (const z of [-3.15, 3.15]) {
+      cylinder(goal, .075, .09, 2.15, postMat, [0, 1.08, z], 10);
+    }
+    cylinder(goal, .075, .075, 6.3, postMat, [0, 2.15, 0], 10, [Math.PI / 2, 0, 0]);
+    const net = new THREE.Group(); net.position.x = direction * .52; goal.add(net);
+    const pts = [], idx = [];
+    for (let row = 0; row <= 5; row++) {
+      const y = .1 + row * .39;
+      pts.push(-.02, y, -3.05, -.02, y, 3.05);
+    }
+    for (let col = 0; col <= 8; col++) {
+      const z = -3.05 + col * .7625;
+      pts.push(-.02, .1, z, -.02, 2.05, z);
+    }
+    const positions = new Float32Array(pts);
+    const netGeo = new THREE.BufferGeometry();
+    netGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const netLines = new THREE.LineSegments(netGeo, new THREE.LineBasicMaterial({ color: '#f4f0dc', transparent: true, opacity: .55 }));
+    net.add(netLines);
+    return goal;
+  };
+  buildGoal(-16.45, 1);
+  buildGoal(16.45, -1);
+
+  // Two wooden benches with legs, seat boards and a back rest.
+  const makeBench = (x, z, angle = 0) => {
+    const bench = new THREE.Group();
+    bench.position.set(x, .02, z); bench.rotation.y = angle; field.add(bench);
+    for (let i = 0; i < 3; i++) box(bench, [3.2, .12, .17], i === 1 ? M.woodLight : M.wood, [0, .58 + i * .015, -.12 + i * .14]);
+    for (const sx of [-1.25, 1.25]) {
+      box(bench, [.13, .62, .13], M.woodDark, [sx, .31, 0]);
+      box(bench, [.13, .12, .45], M.woodDark, [sx, .39, -.12]);
+    }
+    box(bench, [3.2, .12, .16], M.wood, [0, .95, -.27]);
+    box(bench, [3.2, .12, .16], M.woodLight, [0, .78, -.27]);
+  };
+  makeBench(-5.3, -11.1, .12);
+  makeBench(7.2, 11.25, Math.PI - .12);
+
+  // Bushes and little flowers share instanced geometry/materials: many visible props, few draw calls.
+  const bushGeometry = new THREE.SphereGeometry(.5, 9, 7);
+  const bushCount = 26;
+  const bushes = new THREE.InstancedMesh(bushGeometry, M.leaf, bushCount);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < bushCount; i++) {
+    const angle = i / bushCount * TAU;
+    const radius = 11.1 + (i % 3) * .55;
+    const x = Math.cos(angle) * (14.5 + (i % 4) * .28);
+    const z = Math.sin(angle) * radius;
+    dummy.position.set(x, .24 + (i % 3) * .05, z);
+    dummy.scale.set(.85 + (i % 4) * .12, .58 + (i % 3) * .12, .75 + (i % 2) * .15);
+    dummy.rotation.set(0, angle, 0);
+    dummy.updateMatrix(); bushes.setMatrixAt(i, dummy.matrix);
+  }
+  bushes.instanceMatrix.needsUpdate = true; bushes.castShadow = true; bushes.receiveShadow = true; field.add(bushes);
+
+  const flowerGeometry = new THREE.SphereGeometry(.085, 8, 6);
+  for (const [material, offset] of [[M.yellow, 0], [M.red, 1], [M.white, 2]]) {
+    const flowers = new THREE.InstancedMesh(flowerGeometry, material, 8);
+    for (let i = 0; i < 8; i++) {
+      const x = -13 + i * 3.7 + offset * .38;
+      const z = (i % 2 ? -1 : 1) * (9.9 + offset * .3);
+      dummy.position.set(x, .12, z);
+      dummy.scale.set(1.2, .52, 1);
+      dummy.rotation.set(0, i * .7, 0);
+      dummy.updateMatrix(); flowers.setMatrixAt(i, dummy.matrix);
+    }
+    flowers.instanceMatrix.needsUpdate = true; field.add(flowers);
+  }
+
+  // A small ball is a recognizable, separate prop beside the center circle.
+  const ball = new THREE.Group(); ball.position.set(3.7, .28, -1.7); field.add(ball);
+  sphere(ball, .27, M.white, [0, 0, 0], [1, 1, 1], 12);
+  for (let i = 0; i < 5; i++) {
+    const a = i * TAU / 5;
+    sphere(ball, .075, M.black, [Math.cos(a) * .19, .08, Math.sin(a) * .19], [.9, .65, .55], 8);
+  }
+
+  // Pebbles and a worn earth footpath soften the edge of the pitch.
+  for (let i = 0; i < 7; i++) {
+    const x = -15 + i * 4.7;
+    sphere(field, .12 + (i % 3) * .045, M.rock, [x, .08, 11.7 + (i % 2) * .4], [1.3, .55, .9], 9);
+  }
+  return field;
+}
+
 export function buildWorld(scene) {
   const world = new THREE.Group(); world.name = 'Palabuhanratu Coastal District — procedural world'; scene.add(world);
   const colliders = [];
@@ -631,6 +741,7 @@ export function buildWorld(scene) {
 
   // Settlement: many varied homes, shop houses and vegetation along the road grid.
   const hut = buildHut(world);
+  buildVillagePlayground(world);
   const houses = [
     [-43, -23, { wall: M.wallBlue, ac: true, sign: 'RUMAH WARGA', width: 7.2 }],
     [-28, -28, { wall: M.wallPeach, fence: true, width: 6.8 }],
