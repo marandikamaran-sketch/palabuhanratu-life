@@ -321,7 +321,7 @@ function resumeGame() { state.paused = false; ui.pause.hidden = true; }
 $('new-game').addEventListener('click', () => {
   state.money = 25000; state.stock = 5; state.sold = 0; state.day = 1; state.minutes = 480;
   player.setPosition(new THREE.Vector3(-12, 0, -7.4)); player.setRotation(0);
-  cameraYaw = 0; cameraPitch = .22; cameraDistance = 7.2; updateHUD(); beginPlay(); toast('Hari pertama dimulai. Temui pengunjung pantai untuk menjual bakso ikan.');
+  cameraYaw = 0; cameraPitch = .82; cameraDistance = 11.8; updateHUD(); beginPlay(); toast('Hari pertama dimulai. Temui pengunjung pantai untuk menjual bakso ikan.');
   saveGame(false);
 });
 $('continue-game').addEventListener('click', async () => {
