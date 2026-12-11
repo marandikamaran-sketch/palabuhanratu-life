@@ -52,13 +52,19 @@ const hairMat = color => cached(shared.hair, color, .94);
 const shoeMat = color => cached(shared.shoe, color, .7);
 const geometry = {
   head: new THREE.SphereGeometry(1, 20, 14),
-  body: new THREE.CapsuleGeometry(.2, .38, 5, 14),
+  body: new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0), new THREE.Vector2(.15, .025),
+    new THREE.Vector2(.19, .12), new THREE.Vector2(.215, .30),
+    new THREE.Vector2(.25, .52), new THREE.Vector2(.235, .68),
+    new THREE.Vector2(.16, .79), new THREE.Vector2(.10, .82),
+    new THREE.Vector2(0, .82)
+  ], 18),
   upperArm: new THREE.CapsuleGeometry(.062, .28, 4, 10),
   foreArm: new THREE.CapsuleGeometry(.052, .25, 4, 10),
   upperLeg: new THREE.CapsuleGeometry(.085, .34, 4, 10),
   lowerLeg: new THREE.CapsuleGeometry(.064, .32, 4, 10),
   hand: new THREE.SphereGeometry(.075, 12, 10),
-  shoe: new THREE.BoxGeometry(.18, .12, .32),
+  shoe: new THREE.SphereGeometry(1, 14, 10),
   ear: new THREE.SphereGeometry(.07, 12, 10),
   eye: new THREE.SphereGeometry(.043, 12, 10),
   nose: new THREE.SphereGeometry(.065, 12, 10),
@@ -153,7 +159,7 @@ function makePerson(seed, id) {
   const stocky = seed.build === 'stocky', strong = seed.build === 'strong', slim = seed.build === 'slim';
   const torsoScale = stocky ? [1.2, 1.12, 1.05] : strong ? [1.12, 1.08, 1.0] : slim ? [.86, 1.04, .9] : [1, 1, 1];
   const headScale = stocky ? [.235, .29, .225] : [.22, .275, .215];
-  const torso = part(body, geometry.body, shirt, [0, 1.26, 0], torsoScale);
+  const torso = part(body, geometry.body, shirt, [0, .80, 0], torsoScale);
   // Shoulder/chest and abdomen volumes create a more natural silhouette under the shirt.
   part(body, geometry.head, shirt, [-.19, 1.43, 0], [.17, .17, .17]);
   part(body, geometry.head, shirt, [.19, 1.43, 0], [.17, .17, .17]);
@@ -221,8 +227,7 @@ function makePerson(seed, id) {
     const thigh = capsule(.34, stocky ? .095 : .075, pants); thigh.position.y = -.19; hip.add(thigh);
     const knee = new THREE.Group(); knee.position.set(0, -.37, 0); hip.add(knee);
     const shin = capsule(.33, .065, pants); shin.position.y = -.18; knee.add(shin);
-    const shoeMesh = part(knee, geometry.shoe, shoe, [0, -.38, .09], [1, 1, 1]);
-    boxAccessory(knee, [.19, .035, .04], shared.dark, [0, -.32, .235]);
+    const shoeMesh = part(knee, geometry.shoe, shoe, [0, -.38, .09], [.095, .06, .17]);
     legs.push({ hip, knee, side: sx, shoeMesh });
   }
   // Clothing accessories differ across townspeople: backpack, scarf, cap, purse or beach tote.
