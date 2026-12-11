@@ -425,7 +425,7 @@ if (moveStick && moveKnob) {
 }
 const runButton = $('action-run');
 if (runButton) {
-  const startRun = event => { event.preventDefault(); if (state.active && !state.paused) touchRun = true; };
+  const startRun = event => { event.preventDefault(); runButton.setPointerCapture?.(event.pointerId); if (state.active && !state.paused) touchRun = true; };
   const stopRun = () => { touchRun = false; };
   runButton.addEventListener('pointerdown', startRun);
   runButton.addEventListener('pointerup', stopRun);
