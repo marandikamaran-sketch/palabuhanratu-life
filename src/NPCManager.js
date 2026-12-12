@@ -55,7 +55,7 @@ export function createNPCManager(scene, world = null) {
   function animateNPC(npc, elapsed, speed = 0, cameraYaw = 0) {
     const root = npc.model;
     const sprite = root.userData.sprite;
-    sprite.userData.setPose(root.rotation.y, cameraYaw, speed > .1, elapsed + root.userData.phase);
+    sprite.userData.setPose(root.rotation.y, cameraYaw, speed > .1, false, false, elapsed + root.userData.phase);
     sprite.position.y = .95 + (speed > .1 ? Math.abs(Math.sin(elapsed * 12 + npc.id)) * .018 : 0);
   }
 
