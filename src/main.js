@@ -441,7 +441,7 @@ if (runButton) {
   runButton.addEventListener('contextmenu', event => event.preventDefault());
 }
 // Expose mobile touch controls on all touch-capable browsers, including tablets/DeX.
-if ((navigator.maxTouchPoints || 0) > 0) document.documentElement.classList.add('has-touch');
+if ((navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window) document.documentElement.classList.add('has-touch');
 
 const cameraLookPad = $('camera-look-pad');
 if (cameraLookPad) {
