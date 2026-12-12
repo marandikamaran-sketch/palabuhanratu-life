@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const CELL_W = 128;
 const CELL_H = 192;
 const COLS = 4;
-const ROWS = 5;
+const ROWS = 6;
 
 function rgba(hex, alpha = 1) {
   const value = hex.replace('#', '');
@@ -63,14 +63,15 @@ function drawCharacterFrame(ctx, palette, direction, step, isPlayer) {
   const shirtDark = shade(shirt, -35);
   const pantsDark = shade(pants, -30);
   const hairDark = shade(hair, -18);
-  const walking = step > 0;
-  // Four phases: left foot forward, passing, right foot forward, passing.
-  const stridePose = step === 1 ? -1 : step === 2 ? 0 : step === 3 ? 1 : step === 4 ? 0 : 0;
+  const jumping = step === 5;
+  const walking = step > 0 && !jumping;
+  // Four footfall phases create a continuous left-right walk cycle.
+  const stridePose = jumping ? 1 : step === 1 ? -1 : step === 2 ? 0 : step === 3 ? 1 : step === 4 ? 0 : 0;
 
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  const gaitBob = step === 1 ? 0 : step === 2 ? -1.2 : step === 3 ? 0 : step === 4 ? 1.2 : 0;
+  const gaitBob = jumping ? -3.2 : step === 1 ? 0 : step === 2 ? -1.2 : step === 3 ? 0 : step === 4 ? 1.2 : 0;
   ctx.translate(CELL_W / 2, gaitBob);
 
   const shadow = ctx.createRadialGradient(0, 181, 3, 0, 181, 30);
@@ -122,7 +123,7 @@ function drawCharacterFrame(ctx, palette, direction, step, isPlayer) {
     ctx.fillStyle = skin; ctx.fill(); ctx.strokeStyle = '#765447'; ctx.lineWidth = .8; ctx.stroke();
     ctx.restore();
   };
-  arm(-1, stridePose);
+  arm(-1, jumping ? -2.3 : stridePose);
 
   const shirtFill = gradient(ctx, -25, 73, 26, 142, [
     [0, shade(shirt, 12)], [.28, shirt], [.72, shirt], [1, shirtDark]
@@ -154,7 +155,7 @@ function drawCharacterFrame(ctx, palette, direction, step, isPlayer) {
   }
   ctx.fillStyle = 'rgba(255,230,176,.82)';
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 91 + i * 10, 1.2, 0, Math.PI * 2); ctx.fill(); }
-  arm(1, -stridePose);
+  arm(1, jumping ? -2.3 : stridePose);
 
   if (direction === 2) {
     // True rear view: no face oval or eyes peeking below the hair.
@@ -308,19 +309,19 @@ export function createCharacterSprite(parent, palette = {}, isPlayer = false) {
   shadow.scale.set(1, .52, 1);
   parent.add(shadow);
 
-  sprite.userData.setPose = (facingYaw, cameraYaw, moving, time) => {
+  sprite.userData.setPose = (facingYaw, cameraYaw, moving, running, airborne, time) => {
     const angle = Math.atan2(Math.sin(facingYaw - cameraYaw - Math.PI), Math.cos(facingYaw - cameraYaw - Math.PI));
     const abs = Math.abs(angle);
     let direction = 0;
     if (abs > Math.PI * .75) direction = 2;
     else if (angle > Math.PI * .25) direction = 1;
     else if (angle < -Math.PI * .25) direction = 3;
-    const frame = moving ? 1 + (Math.floor(time * 7.8) % 4) : 0;
+    const frame = airborne ? 5 : moving ? 1 + (Math.floor(time * (running ? 10.6 : 7.8)) % 4) : 0;
     const rowOffset = 1 - (frame + 1) / ROWS;
     texture.offset.set(direction / COLS, rowOffset);
     sprite.material.rotation = 0;
-    sprite.scale.y = (isPlayer ? 1.98 : 1.9) + (moving ? Math.sin(time * 15.6) * .022 : Math.sin(time * 1.8) * .009);
-    sprite.position.x = Math.sin(time * (moving ? 7.8 : .8)) * (moving ? .012 : .004);
+    sprite.scale.y = (isPlayer ? 1.98 : 1.9) + (airborne ? .035 : moving ? Math.sin(time * (running ? 21 : 15.6)) * .022 : Math.sin(time * 1.8) * .009);
+    sprite.position.x = Math.sin(time * (moving ? (running ? 10.6 : 7.8) : .8)) * (moving ? .012 : .004);
     shadow.scale.x = moving ? 1.02 : 1;
     shadow.material.opacity = moving ? .18 : .22;
   };
@@ -353,8 +354,8 @@ export class PlayerCharacter {
     if (!this.ready) return;
     const moving = movement > .12;
     this.currentAnimation = airborne ? 'Jump_Sprite' : running && moving ? 'Run_Sprite' : moving ? 'Walk_Sprite' : 'Idle_Sprite';
-    this.sprite.userData.setPose(this.root.rotation.y, cameraYaw, moving, elapsed);
-    this.sprite.position.y = .99 + (airborne ? .12 : 0);
+    this.sprite.userData.setPose(this.root.rotation.y, cameraYaw, moving, running, airborne, elapsed);
+    this.sprite.position.y = .99 + (airborne ? .16 : 0);
   }
 
   setPosition(position) { this.root.position.copy(position); }
