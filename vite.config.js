@@ -8,7 +8,7 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
-        entryFileNames: 'assets/palabuhanratu-0.3.7-[hash].js',
+        entryFileNames: 'assets/palabuhanratu-0.3.8-[hash].js',
         chunkFileNames: 'assets/chunk-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]'
       }
