@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const CELL_W = 128;
 const CELL_H = 192;
 const COLS = 4;
-const ROWS = 3;
+const ROWS = 5;
 
 function rgba(hex, alpha = 1) {
   const value = hex.replace('#', '');
@@ -64,12 +64,14 @@ function drawCharacterFrame(ctx, palette, direction, step, isPlayer) {
   const pantsDark = shade(pants, -30);
   const hairDark = shade(hair, -18);
   const walking = step > 0;
-  const stridePose = step === 1 ? 1 : step === 2 ? -1 : 0;
+  // Four phases: left foot forward, passing, right foot forward, passing.
+  const stridePose = step === 1 ? -1 : step === 2 ? 0 : step === 3 ? 1 : step === 4 ? 0 : 0;
 
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.translate(CELL_W / 2, 0);
+  const gaitBob = step === 1 ? 0 : step === 2 ? -1.2 : step === 3 ? 0 : step === 4 ? 1.2 : 0;
+  ctx.translate(CELL_W / 2, gaitBob);
 
   const shadow = ctx.createRadialGradient(0, 181, 3, 0, 181, 30);
   shadow.addColorStop(0, 'rgba(39,42,29,.28)');
@@ -80,7 +82,7 @@ function drawCharacterFrame(ctx, palette, direction, step, isPlayer) {
   const leg = (side, amount) => {
     ctx.save();
     ctx.translate(side * 8, 132);
-    ctx.rotate(amount * .13);
+    ctx.rotate(amount * .17);
     drawPath(ctx, [
       [-7, 0], [7, 0], [8, 19], [6, 40], [5, 46],
       [0, 49], [-6, 45], [-7, 22]
@@ -107,7 +109,7 @@ function drawCharacterFrame(ctx, palette, direction, step, isPlayer) {
   const arm = (side, swing) => {
     ctx.save();
     ctx.translate(side * 22, 91);
-    ctx.rotate(swing * .19 * side);
+    ctx.rotate(swing * .25 * side);
     drawPath(ctx, [
       [-6, -5], [5, -6], [10, 6], [9, 20], [7, 30],
       [4, 39], [-3, 40], [-8, 34], [-7, 22], [-10, 8]
@@ -313,11 +315,12 @@ export function createCharacterSprite(parent, palette = {}, isPlayer = false) {
     if (abs > Math.PI * .75) direction = 2;
     else if (angle > Math.PI * .25) direction = 1;
     else if (angle < -Math.PI * .25) direction = 3;
-    const frame = moving ? 1 + (Math.floor(time * 8.2) % 2) : 0;
+    const frame = moving ? 1 + (Math.floor(time * 7.8) % 4) : 0;
     const rowOffset = 1 - (frame + 1) / ROWS;
     texture.offset.set(direction / COLS, rowOffset);
     sprite.material.rotation = 0;
-    sprite.scale.y = (isPlayer ? 1.98 : 1.9) + (moving ? Math.sin(time * 14) * .018 : Math.sin(time * 1.6) * .006);
+    sprite.scale.y = (isPlayer ? 1.98 : 1.9) + (moving ? Math.sin(time * 15.6) * .022 : Math.sin(time * 1.8) * .009);
+    sprite.position.x = Math.sin(time * (moving ? 7.8 : .8)) * (moving ? .012 : .004);
     shadow.scale.x = moving ? 1.02 : 1;
     shadow.material.opacity = moving ? .18 : .22;
   };
