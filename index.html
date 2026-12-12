@@ -22,7 +22,7 @@
         <button id="load-save" class="text-button">MUAT SAVE DARI KOMPUTER</button>
         <input id="save-file" type="file" accept="application/json,.json" hidden />
       </div>
-      <div class="menu-foot"><span>VERSI 0.3.6 · SMOOTH CARTOON 2.5D</span><span>WASD / GAMEPAD · A KIRI · D KANAN</span></div>
+      <div class="menu-foot"><span>VERSI 0.3.7 · TOUCH CAMERA & WALK CYCLE</span><span>WASD / GAMEPAD · A KIRI · D KANAN</span></div>
     </div>
     <div class="menu-credit">DUNIA FIKSI TERINSPIRASI KAWASAN PESISIR PALABUHANRATU, SUKABUMI</div>
   </div>
@@ -78,7 +78,10 @@
       <div id="move-knob" class="joystick-knob"></div>
     </div>
     <button id="action-run" class="run-button" type="button" aria-label="Tahan untuk berlari">LARI</button>
-    <div class="camera-swipe-hint">GESER LAYAR KANAN UNTUK PUTAR KAMERA</div>
+    <div id="camera-look-pad" class="camera-look-pad" aria-label="Geser untuk memutar kamera">
+      <span class="camera-look-label">GESER UNTUK PUTAR KAMERA</span>
+    </div>
+    <button id="camera-reset" class="camera-reset-button" type="button" aria-label="Atur ulang kamera" title="Atur ulang kamera">↻</button>
     <div class="action-buttons">
       <button id="action-a" class="action-button action-a" type="button" aria-label="Lompat">A</button>
       <button id="action-b" class="action-button action-b" type="button" aria-label="Berinteraksi">B</button>
