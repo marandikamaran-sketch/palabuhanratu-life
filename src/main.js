@@ -370,6 +370,7 @@ $('save-file').addEventListener('change', async event => {
 $('pause-button').addEventListener('click', pauseGame);
 $('action-a')?.addEventListener('pointerdown', event => { event.preventDefault(); if (state.active && !state.paused) jumpQueued = true; });
 $('action-b')?.addEventListener('pointerdown', event => { event.preventDefault(); if (state.active && !state.paused) interactQueued = true; });
+$('camera-reset')?.addEventListener('click', resetCameraView);
 $('mission-toggle')?.addEventListener('click', () => document.querySelector('.mission-card')?.classList.toggle('mission-collapsed'));
 $('map-expand')?.addEventListener('click', () => document.querySelector('.mini-hud')?.classList.toggle('map-expanded'));
 $('inventory-button')?.addEventListener('click', () => showDialog('Inventaris Razka', `Uang: ${formatRupiah(state.money)}. Stok bakso ikan: ${state.stock} porsi. Bakso terjual: ${state.sold} porsi.`, [{ label: 'TUTUP', primary: true }]));
@@ -384,12 +385,18 @@ $('back-main-menu').addEventListener('click', async () => {
   await saveGame(false); state.active = false; state.paused = false; ui.pause.hidden = true; ui.menu.classList.remove('screen-hidden'); setHudVisible(false); updateContinueState();
 });
 
+function resetCameraView() {
+  cameraYaw = 0;
+  cameraPitch = .58;
+  cameraDistance = 10.5;
+}
 window.addEventListener('keydown', event => {
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
   keys.add(event.code);
   if (event.code === 'Space' && !event.repeat) jumpQueued = true;
   if (event.code === 'KeyE' && !event.repeat) interactQueued = true;
+  if (event.code === 'KeyR' && !state.paused && !state.dialogOpen) resetCameraView();
   if (event.code === 'Escape') {
     if (state.dialogOpen) closeDialog(); else if (state.paused) resumeGame(); else pauseGame();
   }
@@ -433,6 +440,44 @@ if (runButton) {
   runButton.addEventListener('lostpointercapture', stopRun);
   runButton.addEventListener('contextmenu', event => event.preventDefault());
 }
+// Expose mobile touch controls on all touch-capable browsers, including tablets/DeX.
+if ((navigator.maxTouchPoints || 0) > 0) document.documentElement.classList.add('has-touch');
+
+const cameraLookPad = $('camera-look-pad');
+if (cameraLookPad) {
+  let cameraPointerId = null;
+  let cameraLastX = 0;
+  let cameraLastY = 0;
+  cameraLookPad.addEventListener('pointerdown', event => {
+    if (!state.active || state.paused || state.dialogOpen) return;
+    event.preventDefault();
+    cameraPointerId = event.pointerId;
+    cameraLastX = event.clientX;
+    cameraLastY = event.clientY;
+    cameraLookPad.setPointerCapture?.(event.pointerId);
+    cameraLookPad.classList.add('camera-dragging');
+  });
+  cameraLookPad.addEventListener('pointermove', event => {
+    if (cameraPointerId !== event.pointerId || !state.active || state.paused || state.dialogOpen) return;
+    event.preventDefault();
+    const dx = event.clientX - cameraLastX;
+    const dy = event.clientY - cameraLastY;
+    cameraLastX = event.clientX;
+    cameraLastY = event.clientY;
+    cameraYaw -= dx * .0085;
+    cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * .0052, .36, .82);
+  });
+  const releaseCamera = event => {
+    if (cameraPointerId !== null && (event.pointerId === undefined || event.pointerId === cameraPointerId)) {
+      cameraPointerId = null;
+      cameraLookPad.classList.remove('camera-dragging');
+    }
+  };
+  cameraLookPad.addEventListener('pointerup', releaseCamera);
+  cameraLookPad.addEventListener('pointercancel', releaseCamera);
+  cameraLookPad.addEventListener('lostpointercapture', releaseCamera);
+}
+
 renderer.domElement.addEventListener('pointerdown', event => {
   if (event.button !== 0 && event.button !== 2) return;
   mouseDown = true; previousMouse.x = event.clientX; previousMouse.y = event.clientY;
@@ -507,10 +552,10 @@ function updatePlayer(dt) {
   if (hasInput) moveDirection.normalize();
 
   // Acceleration and braking stop the character from snapping to full speed.
-  const targetSpeed = input.run ? 4.65 : 2.85;
+  const targetSpeed = input.run ? 5.1 : 3.35;
   const targetVX = hasInput ? moveDirection.x * targetSpeed : 0;
   const targetVZ = hasInput ? moveDirection.z * targetSpeed : 0;
-  const response = 1 - Math.exp(-(hasInput ? 10.5 : 15.5) * dt);
+  const response = 1 - Math.exp(-(hasInput ? 18 : 22) * dt);
   playerVelocityX = THREE.MathUtils.lerp(playerVelocityX, targetVX, response);
   playerVelocityZ = THREE.MathUtils.lerp(playerVelocityZ, targetVZ, response);
 
@@ -533,7 +578,7 @@ function updatePlayer(dt) {
       Math.sin(targetYaw - player.root.rotation.y),
       Math.cos(targetYaw - player.root.rotation.y)
     );
-    player.root.rotation.y += angleDelta * (1 - Math.exp(-10.5 * dt));
+    player.root.rotation.y += angleDelta * (1 - Math.exp(-13.5 * dt));
   }
 
   if (jumpQueued && grounded) { verticalVelocity = 5.0; grounded = false; }
@@ -555,25 +600,17 @@ function updateCamera(dt) {
   const desiredZoom = 10.5 / cameraDistance;
   if (Math.abs(camera.zoom - desiredZoom) > .001) { camera.zoom = desiredZoom; camera.updateProjectionMatrix(); }
 
-  // Test a few shoulder-camera offsets; choose the clearest path when a tree or NPC
-  // would otherwise sit directly between the camera and Razka.
-  const cameraAngles = [cameraYaw, cameraYaw + .72, cameraYaw - .72, cameraYaw + 1.18, cameraYaw - 1.18];
-  let safeCamera = null;
-  let bestDistance = -1;
-  for (const angle of cameraAngles) {
-    const candidate = new THREE.Vector3(
-      p.x - Math.sin(angle) * horizontal,
-      p.y + .82 + Math.sin(cameraPitch) * cameraDistance,
-      p.z - Math.cos(angle) * horizontal
-    );
-    const resolved = world.resolveCamera ? world.resolveCamera(cameraTarget, candidate) : candidate;
-    const clearDistance = resolved.distanceTo(cameraTarget);
-    if (clearDistance > bestDistance) {
-      bestDistance = clearDistance;
-      safeCamera = resolved;
-    }
-  }
-  camera.position.lerp(safeCamera || desiredCamera, 1 - Math.exp(-7.5 * dt));
+  const desiredCamera = new THREE.Vector3(
+    p.x - Math.sin(cameraYaw) * horizontal,
+    p.y + .82 + Math.sin(cameraPitch) * cameraDistance,
+    p.z - Math.cos(cameraYaw) * horizontal
+  );
+  // Preserve the exact orbit angle requested by the player. Collision may pull
+  // the camera closer, but must never silently rotate it to another side.
+  const safeCamera = world.resolveCamera
+    ? world.resolveCamera(cameraTarget, desiredCamera)
+    : desiredCamera;
+  camera.position.lerp(safeCamera, 1 - Math.exp(-10.5 * dt));
   camera.lookAt(cameraTarget);
 }
 
